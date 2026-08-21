@@ -3,7 +3,28 @@
 Este documento es normativo. Las tres implementaciones (Flutter, Apple TV,
 Tizen/webOS) deben cumplirlo y verificarse contra `shared/fixtures/`.
 
-## 1. El `tvg-id` se lee `Marca.<paísOrigen>@<feed>`
+## 1. Cascada de prioridad de señales
+
+La clasificación de idioma consulta múltiples fuentes de evidencia en un orden
+fijo. **El primer formato que responda gana; los posteriores nunca se consultan.**
+
+El orden es:
+
+0. **Atributo `tvg-language`** — si está presente, siempre gana
+1. **Escritura árabe** — en cualquier lugar del título
+2. **Etiqueta de prefijo explícita** — `|ES|` o `|FR|` al principio del título o
+   el grupo, consulta el título primero
+3. **El `tvg-id`** — su estructura es `Marca.<paísOrigen>@<feed>`
+4. **Palabra de país o idioma** — en título **o** grupo combinados
+5. **Stop word de idioma** — **solo en el título**, nunca en el grupo
+
+Esta cascada es lo que diferencia a los tres clientes. Una implementación
+ingenua (sin cascada) clasificaría diferente de una que respete el orden.
+Ejemplo: un título `|FR| BobEsponja` con `tvgId: 'BobEsponja.de@ES'` debe ser
+**francés** — la etiqueta explícita (paso 2) gana sobre el feed del tvg-id
+(paso 3).
+
+## 2. El `tvg-id` se lee `Marca.<paísOrigen>@<feed>`
 
 El **feed manda sobre el país de origen**. `BobEsponja.de@ES` es un canal en
 español, no en alemán: la marca es de origen alemán pero el feed es el
@@ -25,7 +46,7 @@ dentro de una palabra ajena.
 
 Del país de origen se recorta un índice final: `la1.es2` → `es`.
 
-## 2. El `group-title` miente sobre el idioma
+## 3. El `group-title` miente sobre el idioma
 
 Los agregadores escriben los `group-title` en inglés independientemente del
 idioma en que emita el canal: `News;Public`, `Movies;Series`. Por eso las
@@ -35,21 +56,21 @@ título**, nunca en el grupo.
 Las palabras de país (`countryWords`) sí se buscan en ambos: `Mexico | General`
 es evidencia legítima.
 
-## 3. El `group-title` también miente sobre el tipo
+## 4. El `group-title` también miente sobre el tipo
 
 El grupo dice `Series` y el contenido es una película, o al contrario. La
 categoría se resuelve por el grupo primero y por el nombre del canal después,
 pero el tipo (directo / película / serie) se decide por la forma del título y
 de la URL, no por el grupo.
 
-## 4. Las cabeceras HTTP van por flujo
+## 5. Las cabeceras HTTP van por flujo
 
 Un `#EXTINF` puede llevar `#EXTVLCOPT:http-user-agent=…` y
 `#EXTVLCOPT:http-referrer=…` en las líneas siguientes. Son **por flujo** y hay
 que propagarlas hasta la petición de reproducción. No hacerlo produce 403
 intermitentes que parecen fallos de red.
 
-## 5. Normalización
+## 6. Normalización
 
 La comparación de palabras clave de categoría se hace sobre una forma
 normalizada: minúsculas, acentos eliminados, y todo lo que no sea `[a-z0-9\s]`
