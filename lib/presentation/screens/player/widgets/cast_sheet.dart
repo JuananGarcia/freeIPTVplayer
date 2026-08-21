@@ -463,9 +463,10 @@ class _CoverageNote extends ConsumerWidget {
           Expanded(
             child: Text(
               airplay
-                  ? 'La lista muestra televisores DLNA (Samsung, LG, Sony, '
-                        'Philips…). Para un Apple TV, usa AirPlay desde el '
-                        'Centro de control.'
+                  ? 'Televisores DLNA (Samsung, LG, Sony, Philips…) y Apple TV '
+                        'por AirPlay. AirPlay reproduce HLS y MP4: para un '
+                        '.mkv, usa un televisor DLNA. Chromecast requiere el '
+                        'SDK de Google y todavía no está incluido.'
                   : 'La lista muestra televisores DLNA (Samsung, LG, Sony, '
                         'Philips…). Chromecast requiere el SDK de Google y '
                         'todavía no está incluido.',

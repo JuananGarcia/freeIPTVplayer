@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
+import 'core/platform/fullscreen_service.dart';
 import 'data/local/database.dart';
 import 'data/repositories/settings_repository_impl.dart';
 import 'domain/repositories/settings_repository.dart';
@@ -30,6 +31,11 @@ Future<void> main() async {
   // media_kit registers its native backends here; it must run before any
   // Player is constructed.
   MediaKit.ensureInitialized();
+
+  // The desktop window binding, needed before anything can ask for
+  // fullscreen. No-op on mobile, and guarded because a failure here must not
+  // cost the user the app — worst case the F key stops working.
+  await _guard('ventana', FullscreenService.ensureInitialized);
 
   // The UI is Spanish-first and formats dates/numbers with `es_ES`.
   await _guard(

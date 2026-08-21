@@ -3,12 +3,24 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/repositories/airplay_cast_repository.dart';
 import '../../data/repositories/cast_repository_impl.dart';
+import '../../data/repositories/cast_router_repository.dart';
 import '../../domain/entities/cast_device.dart';
 import '../../domain/repositories/cast_repository.dart';
 
+/// Every casting protocol this build can speak, behind one contract.
+///
+/// DLNA everywhere; AirPlay only where it exists. The router drops the
+/// unsupported backend at construction, so a Windows build never shows an
+/// Apple TV entry it could not honour.
 final castRepositoryProvider = Provider<CastRepository>((ref) {
-  final repository = CastRepositoryImpl();
+  final repository = CastRouterRepository(
+    backends: {
+      CastProtocol.dlna: CastRepositoryImpl(),
+      CastProtocol.airplay: AirPlayCastRepository(),
+    },
+  );
   ref.onDispose(repository.dispose);
   return repository;
 });
@@ -28,9 +40,10 @@ final isCastingProvider = Provider<bool>(
   (ref) => ref.watch(castSessionProvider).valueOrNull?.isActive ?? false,
 );
 
-/// Whether the system AirPlay picker should be offered alongside the DLNA
-/// list. AirPlay is the only route to an Apple TV, and it is a system UI on
-/// Apple platforms rather than something the app can enumerate.
+/// Whether this build can reach an Apple TV at all.
+///
+/// AirPlay receivers cannot be enumerated by third-party apps, so the sheet
+/// offers a single standing entry that opens Apple's own picker.
 final supportsAirPlayProvider = Provider<bool>((ref) {
   if (kIsWeb) return false;
   return Platform.isIOS || Platform.isMacOS;

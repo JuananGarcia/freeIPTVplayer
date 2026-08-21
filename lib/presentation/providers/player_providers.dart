@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../../core/error/failures.dart';
+import '../../core/platform/fullscreen_service.dart';
 import '../../domain/entities/playable_media.dart';
 import '../../domain/entities/progress_entity.dart';
 import 'repository_providers.dart';
@@ -146,6 +147,10 @@ class PlayerController extends Notifier<PlayerState> {
 
   /// Guards [_applyPreferredTracks] so it runs once per opened media.
   bool _tracksApplied = false;
+
+  /// Talks to the window manager (desktop) or the system bars (mobile).
+  /// Read through a provider so tests can assert what the platform was told.
+  FullscreenService get _fullscreen => ref.read(fullscreenServiceProvider);
 
   /// Pending decision on whether an engine error was actually fatal.
   Timer? _fatalErrorTimer;
@@ -289,10 +294,32 @@ class PlayerController extends Notifier<PlayerState> {
   Future<void> adjustVolume(double delta) =>
       setVolume(state.volume + delta);
 
-  void setFullscreen(bool value) =>
-      state = state.copyWith(isFullscreen: value, controlsVisible: true);
+  /// Enters or leaves fullscreen, *and tells the platform about it*.
+  ///
+  /// The state flag alone was the whole bug: it flipped, the button swapped
+  /// its icon, and the window never moved. The platform call is awaited but
+  /// the flag is set first, so the chrome reacts on the same frame as the
+  /// keypress rather than after the window animation.
+  Future<void> setFullscreen(bool value) async {
+    if (state.isFullscreen == value) return;
+    state = state.copyWith(isFullscreen: value, controlsVisible: true);
+    _restartControlsTimer();
+    await _fullscreen.setFullscreen(value);
+  }
 
-  void toggleFullscreen() => setFullscreen(!state.isFullscreen);
+  Future<void> toggleFullscreen() => setFullscreen(!state.isFullscreen);
+
+  /// Re-reads the platform's own idea of fullscreen and adopts it.
+  ///
+  /// On macOS the user can leave fullscreen with the green button, with
+  /// Ctrl+Cmd+F or by swiping the Space away, none of which go through us.
+  /// Without this the icon would sit there claiming we are still fullscreen.
+  Future<void> syncFullscreenFromPlatform() async {
+    final actual = await _fullscreen.isFullscreen();
+    if (actual != state.isFullscreen) {
+      state = state.copyWith(isFullscreen: actual);
+    }
+  }
 
   /// Any pointer or key input: bring the controls back and restart the timer.
   void wake() {
@@ -312,6 +339,8 @@ class PlayerController extends Notifier<PlayerState> {
   Future<void> close() async {
     await _persistProgress(force: true);
     _controlsTimer?.cancel();
+    // Leaving the player must not leave the whole window stuck fullscreen.
+    if (state.isFullscreen) await _fullscreen.setFullscreen(false);
     await _player.stop();
     state = PlayerState(volume: state.volume);
   }
@@ -519,6 +548,15 @@ class PlayerController extends Notifier<PlayerState> {
     return 'Error de reproducción: $raw';
   }
 }
+
+/// The window/system-bars adapter behind the fullscreen button.
+///
+/// A provider rather than a plain field so tests can swap in a fake and
+/// assert that pressing F actually reaches the platform — the regression
+/// that let the original bug through was precisely that nothing did.
+final fullscreenServiceProvider = Provider<FullscreenService>(
+  (ref) => const FullscreenService(),
+);
 
 final playerControllerProvider =
     NotifierProvider<PlayerController, PlayerState>(PlayerController.new);

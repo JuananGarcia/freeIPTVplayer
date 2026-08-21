@@ -53,6 +53,12 @@ dependencies:
   equatable: ^2.1.0
   xml: ^7.0.1
 
+  # AirPlay to an Apple TV. Local plugin: media_kit decodes with libmpv, which
+  # AirPlay cannot see, so the stream URL is handed to a native AVPlayer.
+  airplay_cast:
+    path: packages/airplay_cast
+  window_manager: ^0.5.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -10,7 +10,7 @@ Una sola base de código para Windows, macOS, Android, iOS y iPadOS.
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-f59e0b.svg)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Android%20%C2%B7%20iOS-333)](#descarga-e-instalación)
-[![Tests](https://img.shields.io/badge/tests-110%20en%20verde-4c1)](#desarrollo)
+[![Tests](https://img.shields.io/badge/tests-124%20en%20verde-4c1)](#desarrollo)
 
 </div>
 
@@ -38,7 +38,7 @@ películas y series detectadas automáticamente, favoritos, búsqueda global y
 | 🔎 **Búsqueda global** | Insensible a acentos y mayúsculas, sobre nombre y grupo |
 | ⭐ **Favoritos** | Un toque para fijar lo que ves a diario |
 | ⏯️ **Continuar viendo** | Retoma películas y episodios donde los dejaste |
-| 📡 **Enviar a la tele** | Descubre y controla televisores DLNA/UPnP de tu red (Samsung, LG, Sony, Philips…) |
+| 📡 **Enviar a la tele** | Televisores DLNA/UPnP (Samsung, LG, Sony, Philips…) y **Apple TV por AirPlay** |
 | 🎚️ **Pistas de audio y subtítulos** | Selector de pistas y preferencias de idioma persistentes |
 | ⚡ **Listas enormes** | Inserción por lotes e índices en SQLite; el banco de pruebas cubre 12 000 canales |
 | 🌑 **Interfaz espacial** | Lienzo casi negro, cristal desenfocado y acento ámbar |
@@ -200,6 +200,25 @@ Puedes tener **varias listas** y cambiar entre ellas desde la barra superior.
 Los controles se ocultan tras 2,6 segundos de inactividad, pero solo mientras
 se está reproduciendo: en pausa el usuario los está mirando.
 
+### Enviar a la tele
+
+Pulsa el icono de emisión en el reproductor. La hoja lista los televisores
+**DLNA/UPnP** que encuentre en tu red y, en iPhone, iPad y Mac, una entrada
+**Apple TV (AirPlay)**.
+
+En ambos casos no se reenvían píxeles: se le pasa al televisor la dirección
+del stream y es él quien lo descarga y descodifica. Por eso un Apple TV puede
+con un 4K HEVC que ahogaría al portátil, y por eso la batería del móvil no se
+resiente.
+
+> [!NOTE]
+> **AirPlay reproduce HLS, MP4, MOV y MPEG-TS**, que es de lo que están hechos
+> el directo y la mayoría del VOD. No abre **`.mkv`** ni direcciones **RTSP**:
+> esos formatos los descodifica libmpv, cuya imagen AirPlay no puede ver. Si
+> el contenido no es compatible, la app te lo dice antes de intentarlo en vez
+> de fallar a media conexión. Para un `.mkv`, usa un televisor DLNA o el
+> reproductor local.
+
 ---
 
 ## Privacidad: tus listas no salen de tu equipo
@@ -222,6 +241,7 @@ excepción:
 | Las URLs de logos y carátulas de tu lista | Al pintar la interfaz | La petición de la imagen |
 | `239.255.255.250:1900` | Al abrir el panel de «enviar a la tele» | Un `M-SEARCH` SSDP por multicast, **que no sale de tu red local** |
 | Tu televisor DLNA | Al enviarle algo | Un SOAP con la URL del stream, **dentro de tu red local** |
+| Tu Apple TV | Al enviarle algo por AirPlay | La sesión AirPlay del sistema, **dentro de tu red local** |
 | `fonts.googleapis.com` | Solo el primer arranque | La descarga de las tres tipografías. No lleva ningún dato tuyo |
 
 Puedes comprobarlo tú mismo: todo el código de red del proyecto está en
@@ -277,8 +297,20 @@ lib/
     └── widgets/                  Tarjetas y carruseles compartidos
 ```
 
+Además, un plugin local:
+
+```
+packages/airplay_cast/    AirPlay a un Apple TV (Swift, iOS + macOS)
+```
+
+media_kit descodifica con libmpv, que nunca pasa por AVFoundation, así que
+AirPlay no tiene ninguna imagen que reenviar. El plugin resuelve eso igual que
+el camino DLNA: le entrega la URL a un `AVPlayer` nativo con
+`allowsExternalPlayback`, y es el Apple TV quien descarga y descodifica.
+
 **Stack:** Flutter · Riverpod (estado) · Drift/SQLite (persistencia) ·
-media_kit/libmpv (reproducción) · Dio (red).
+media_kit/libmpv (reproducción) · Dio (red) · window_manager (pantalla
+completa en escritorio).
 
 ### El parser es el corazón, y las listas reales están rotas
 
@@ -361,7 +393,7 @@ como suscripción caducada o límite de conexiones simultáneas, no como
 
 ```bash
 flutter analyze                    # sin incidencias
-flutter test                       # 110 tests, sin red
+flutter test                       # 124 tests, sin red
 
 # importación real contra una lista pública (requiere conexión)
 flutter test --dart-define=LIVE_TESTS=true test/live_import_test.dart
@@ -371,9 +403,9 @@ dart run build_runner build --delete-conflicting-outputs
 ```
 
 La cobertura son 32 tests de parser, 28 de repositorios contra SQLite en
-memoria, 24 de clasificadores, 8 de detección de deportes en directo, 5 de
-cabeceras HTTP por stream, 9 de widget sobre el shell y los ajustes reales y
-4 de rendimiento. Los tests de repositorio sustituyen `databaseProvider` por
+memoria, 24 de clasificadores, 14 de enrutado de casting y compatibilidad
+AirPlay, 8 de detección de deportes en directo, 5 de cabeceras HTTP por
+stream, 9 de widget sobre el shell y los ajustes reales y 4 de rendimiento. Los tests de repositorio sustituyen `databaseProvider` por
 una base en memoria y ejercitan la pila completa sin dobles de prueba.
 
 ### Contribuir
@@ -404,10 +436,8 @@ aportar a este proyecto. Antes de pegarlas, lee
 - **Tipografías empaquetadas.** `google_fonts` las descarga y cachea en el
   primer arranque; para funcionar sin conexión desde el minuto cero habría que
   meterlas en `assets/fonts/` y declararlas en `pubspec.yaml`.
-- **Chromecast y Apple TV.** El casting va por DLNA/UPnP, que cubre la mayoría
-  de smart TVs, pero ambos usan protocolos propietarios que necesitan sus SDK
-  nativos. Para un Apple TV, la app te remite al AirPlay del sistema; no
-  incorpora un selector de rutas propio.
+- **Chromecast.** El casting cubre DLNA/UPnP y AirPlay; Chromecast usa un
+  protocolo propietario que necesita el SDK de Google.
 - **Gesto de brillo en móvil.** El arrastre vertical sobre la mitad izquierda
   muestra el HUD, pero todavía no está enganchado al canal de plataforma que
   cambiaría el brillo real de la pantalla.
