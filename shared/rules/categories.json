@@ -1,0 +1,14 @@
+{
+  "_comment": "Ordered most-specific first: kids before entertainment so that 'Infantil / Entretenimiento' lands on kids. classify() returns the first match, so reordering this array changes behaviour. Matching is done on the accent-stripped, lowercased form produced by normalize().",
+  "order": [
+    { "category": "adult", "keywords": ["adult", "adulto", "xxx", "+18", "porn", "erotic"] },
+    { "category": "kids", "keywords": ["infantil", "kids", "ninos", "children", "cartoon", "dibujos", "anime", "disney", "nick", "boing", "clan", "baby", "junior"] },
+    { "category": "sports", "keywords": ["deporte", "sport", "futbol", "football", "soccer", "laliga", "liga", "dazn", "eurosport", "motor", "motogp", "f1", "formula", "nba", "nfl", "tenis", "tennis", "golf", "ciclismo", "boxeo", "ufc", "wwe", "esports", "champions", "premier"] },
+    { "category": "news", "keywords": ["noticia", "news", "info", "actualidad", "nachrichten", "journal", "cnn", "bbc news", "bloomberg", "euronews", "24h", "al jazeera", "sky news", "politic", "economia"] },
+    { "category": "documentary", "keywords": ["documental", "documentary", "docu", "discovery", "nat geo", "natgeo", "national geographic", "history", "historia", "animal planet", "odisea", "arte", "ciencia", "science"] },
+    { "category": "music", "keywords": ["musica", "music", "mtv", "vh1", "radio", "concierto", "concert", "hits", "pop", "rock"] },
+    { "category": "series", "keywords": ["serie", "series", "tv show", "shows", "temporada", "season", "episodi"] },
+    { "category": "movies", "keywords": ["cine", "movie", "pelicula", "film", "vod", "estreno", "premiere", "cinema", "hollywood", "accion", "terror", "thriller", "comedia", "drama", "romance"] },
+    { "category": "entertainment", "keywords": ["entretenimiento", "entertainment", "general", "variedad", "variety", "reality", "lifestyle", "ocio", "talk", "generalista"] }
+  ]
+}
