@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:free_iptv_player/data/services/language_classifier.dart';
 
 import '../tool/gen_shared_rules.dart';
 
@@ -61,5 +62,27 @@ void main() {
           'classification_rules.g.dart is stale. '
           'Run: dart run tool/gen_shared_rules.dart',
     );
+  });
+
+  test('every shared fixture case classifies as documented', () {
+    const classifier = LanguageClassifier();
+    final cases =
+        readJson('shared/fixtures/tvg-id-shapes.json')['cases'] as List;
+
+    expect(cases, isNotEmpty);
+
+    for (final entry in cases) {
+      final row = entry as Map<String, dynamic>;
+      final actual = classifier.classify(
+        title: row['title'] as String,
+        groupTitle: row['groupTitle'] as String?,
+        tvgId: row['tvgId'] as String?,
+      );
+      expect(
+        actual.name,
+        row['expectedLanguage'],
+        reason: 'case "${row['title']}" (tvg-id ${row['tvgId']})',
+      );
+    }
   });
 }

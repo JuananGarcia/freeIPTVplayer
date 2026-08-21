@@ -1,0 +1,33 @@
+{
+  "_comment": "Real-world tvg-id shapes found by importing a 336-channel iptv-org playlist. Every case here silently mangled part of that list before it was fixed. All three clients (Flutter, Apple TV, Tizen/webOS) must run this fixture against their own implementation.",
+  "cases": [
+    { "title": "3CatInfo", "tvgId": "3CatInfo.es@SD", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "a quality qualifier after @ must not swallow the country" },
+    { "title": "Bob Esponja", "tvgId": "BobEsponja.de@ES", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "the @feed language beats the origin country" },
+    { "title": "Andromeda", "tvgId": "Andromeda.us@Spain", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "the feed may be a country word, not a code" },
+    { "title": "France 24 Español", "tvgId": "France24.fr@Spanish", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "the feed may be a language word" },
+    { "title": "EWTN Spain & Latin America", "tvgId": "EWTN.us@SpainLatinAmerica", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "run-together compound feed with no separator to split on" },
+    { "title": "KTO", "tvgId": "KTO.fr@SD", "groupTitle": null, "expectedLanguage": "french",
+      "why": "falls back to the origin country when the feed says nothing" },
+    { "title": "La 1", "tvgId": "la1.es2", "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "a trailing index is trimmed off the country" },
+    { "title": "3Cat Exclusiu 1", "tvgId": null, "groupTitle": "News;Public", "expectedLanguage": "unknown",
+      "why": "iptv-org writes every group title in English; stop words there are not language evidence" },
+    { "title": "Canal 5", "tvgId": null, "groupTitle": "Mexico | General", "expectedLanguage": "spanish",
+      "why": "but a country word in the group title still counts" },
+    { "title": "|ES| Movistar LaLiga", "tvgId": null, "groupTitle": null, "expectedLanguage": "spanish",
+      "why": "explicit bracket tag" },
+    { "title": "|FR| Business news", "tvgId": null, "groupTitle": null, "expectedLanguage": "french",
+      "why": "an explicit tag beats a stop word elsewhere in the title" },
+    { "title": "Sky Sport Arena", "tvgId": null, "groupTitle": null, "expectedLanguage": "unknown",
+      "why": "whole-word matching only: 'ar' (Argentina) must not fire inside 'Arena'. Nothing else matches either — the stop word is 'sports' and the title says 'Sport' — so the honest answer is unknown. VERIFIED against the real classifier" },
+    { "title": "قناة الجزيرة", "tvgId": null, "groupTitle": null, "expectedLanguage": "arabic",
+      "why": "Arabic script is an unambiguous signal on its own" },
+    { "title": "Zeta 7", "tvgId": null, "groupTitle": null, "expectedLanguage": "unknown",
+      "why": "no signal at all" }
+  ]
+}
