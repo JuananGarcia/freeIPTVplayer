@@ -10,10 +10,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
+import 'core/platform/device_class.dart';
 import 'core/platform/fullscreen_service.dart';
 import 'data/local/database.dart';
 import 'data/repositories/settings_repository_impl.dart';
 import 'domain/repositories/settings_repository.dart';
+import 'presentation/providers/platform_providers.dart';
 import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/settings_providers.dart';
 
@@ -36,6 +38,25 @@ Future<void> main() async {
   // fullscreen. No-op on mobile, and guarded because a failure here must not
   // cost the user the app — worst case the F key stops working.
   await _guard('ventana', FullscreenService.ensureInitialized);
+
+  // Which input model the UI should present. Guarded: a failure here costs
+  // the D-pad affordances, not the launch.
+  var deviceClass = DeviceClassDetector.fallback();
+  await _guard('clase de dispositivo', () async {
+    deviceClass = await DeviceClassDetector.detect();
+  });
+
+  // A television is landscape-only. This is done here and not in the manifest
+  // because the same APK also serves phones, which keep their rotation.
+  if (deviceClass.isTv) {
+    await _guard(
+      'orientación',
+      () => SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]),
+    );
+  }
 
   // The UI is Spanish-first and formats dates/numbers with `es_ES`.
   await _guard(
@@ -70,6 +91,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(database),
         bootstrappedSettingsProvider.overrideWithValue(settings),
+        deviceClassProvider.overrideWithValue(deviceClass),
       ],
       child: const FreeIptvPlayerApp(),
     ),
