@@ -16,4 +16,15 @@ clasifiquen el mismo canal de tres maneras distintas.
    antes de tocar nada.
 4. Los clientes nativos heredan el caso automáticamente al leer el fichero.
 
+## Esquema
+
+Cada caso en `cases` es un objeto JSON con estos campos:
+
+- `title` (string, requerido): El nombre del canal
+- `tvgId` (string o null): El identificador `tvg-id` del canal
+- `groupTitle` (string o null): El `group-title` (categoría)
+- `tvgLanguage` (string o null): El atributo `tvg-language` (si aplica)
+- `expectedLanguage` (string): El nombre del idioma esperado (valores de `MediaLanguage.name`)
+- `why` (string): Documentación — qué regla ilustra este caso
+
 Los campos `_comment` y `why` son documentación y los lectores los ignoran.

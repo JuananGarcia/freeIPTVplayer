@@ -10,10 +10,16 @@ fijo. **El primer formato que responda gana; los posteriores nunca se consultan.
 
 El orden es:
 
-0. **Atributo `tvg-language`** — si está presente, siempre gana
+0. **Atributo `tvg-language`** — gana **solo si resuelve** a un idioma conocido.
+   Se busca el token en `codeTags` y luego en `countryWords`. Si no resuelve
+   (valor inválido o no reconocido), la cascada continúa como si el atributo no
+   estuviera.
 1. **Escritura árabe** — en cualquier lugar del título
-2. **Etiqueta de prefijo explícita** — `|ES|` o `|FR|` al principio del título o
-   el grupo, consulta el título primero
+2. **Etiqueta explícita** — puede adoptar varias formas:
+   - **Etiqueta con delimitadores**: `|ES|`, `[EN]`, `(FR)` — pueden aparecer en
+     **cualquier lugar** del título o el grupo. Se consulta el título primero.
+   - **Prefijo con signo**: `ES:` o `ES -` — **solo al principio** del título o el
+     grupo
 3. **El `tvg-id`** — su estructura es `Marca.<paísOrigen>@<feed>`
 4. **Palabra de país o idioma** — en título **o** grupo combinados
 5. **Stop word de idioma** — **solo en el título**, nunca en el grupo

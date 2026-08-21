@@ -77,6 +77,7 @@ void main() {
         title: row['title'] as String,
         groupTitle: row['groupTitle'] as String?,
         tvgId: row['tvgId'] as String?,
+        tvgLanguage: row['tvgLanguage'] as String?,
       );
       expect(
         actual.name,
