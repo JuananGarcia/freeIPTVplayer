@@ -59,3 +59,4 @@ app.*.map.json
 *.sqlite-wal
 *.sqlite-shm
 *.db
+.superpowers/

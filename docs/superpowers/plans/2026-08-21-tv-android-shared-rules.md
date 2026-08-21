@@ -638,8 +638,8 @@ Los casos vienen de los `_realWorldRegressions` de `test/classifiers_test.dart`,
       "why": "explicit bracket tag" },
     { "title": "|FR| Business news", "tvgId": null, "groupTitle": null, "expectedLanguage": "french",
       "why": "an explicit tag beats a stop word elsewhere in the title" },
-    { "title": "Sky Sport Arena", "tvgId": null, "groupTitle": null, "expectedLanguage": "english",
-      "why": "whole-word matching only: 'ar' (Argentina) must not fire inside 'Arena'" },
+    { "title": "Sky Sport Arena", "tvgId": null, "groupTitle": null, "expectedLanguage": "unknown",
+      "why": "whole-word matching only: 'ar' (Argentina) must not fire inside 'Arena'. Nothing else matches either — the stop word is 'sports' and the title says 'Sport' — so the honest answer is unknown. VERIFIED against the real classifier" },
     { "title": "قناة الجزيرة", "tvgId": null, "groupTitle": null, "expectedLanguage": "arabic",
       "why": "Arabic script is an unambiguous signal on its own" },
     { "title": "Zeta 7", "tvgId": null, "groupTitle": null, "expectedLanguage": "unknown",
@@ -2397,8 +2397,15 @@ void main() {
       expect(map(LogicalKeyboardKey.mediaRewind), PlayerAction.back);
     });
 
-    test('the Android back key closes the player', () {
-      expect(map(LogicalKeyboardKey.goBack), PlayerAction.close);
+    test('escape closes the player', () {
+      expect(map(LogicalKeyboardKey.escape), PlayerAction.close);
+    });
+
+    test('the Android back key is left to the shell', () {
+      // BACK arrives as a `popRoute` navigation message, which the shell's
+      // PopScope owns (Task 13). Handling it here as well would close the
+      // player and then navigate home.
+      expect(map(LogicalKeyboardKey.goBack), isNull);
     });
 
     test('a television yields up and down to focus traversal', () {
@@ -2501,9 +2508,12 @@ PlayerAction? playerActionFor(
     LogicalKeyboardKey.keyM => PlayerAction.toggleMute,
     LogicalKeyboardKey.keyF => PlayerAction.toggleFullscreen,
 
-    // `goBack` is how the Android and Fire TV BACK button arrives.
+    // NOT `goBack`: the hardware/remote BACK button reaches the app through
+    // the navigation channel as `popRoute`, which the shell's PopScope owns
+    // (Task 13). Mapping it here too would close the player AND then navigate
+    // home, because PopScope would see the player already hidden and fall
+    // through to its next branch.
     LogicalKeyboardKey.escape ||
-    LogicalKeyboardKey.goBack ||
     LogicalKeyboardKey.mediaStop => PlayerAction.close,
 
     _ => null,
@@ -2574,7 +2584,7 @@ Actualiza también el docstring de la clase, que hoy solo describe escritorio y 
 ///    left half change brightness, horizontal drags scrub, double-tap skips.
 ///  * **Television** — the D-pad seeks left and right and the centre toggles
 ///    play; up and down are left to focus traversal so the on-screen controls
-///    stay reachable, and BACK closes the player.
+///    stay reachable. BACK is handled by the shell, not here.
 ```
 
 - [ ] **Step 6: Verificar**
