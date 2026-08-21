@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Sans:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; background:#08080A; color:#F5F5F7; font-family:'Instrument Sans', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:#00E5FF; text-decoration:none; }
+  a:hover { color:#7BF0FF; }
+  ::-webkit-scrollbar { height:0; width:0; }
+  @keyframes auraDrift { 0%{transform:translate3d(0,0,0) scale(1);} 50%{transform:translate3d(4%,-3%,0) scale(1.08);} 100%{transform:translate3d(0,0,0) scale(1);} }
+  @keyframes pulseDot { 0%,100%{opacity:.55;} 50%{opacity:1;} }
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#08080A;padding:72px 80px 120px;box-sizing:border-box;position:relative;overflow:hidden">
+
+  <div style="position:absolute;top:-260px;left:38%;width:900px;height:700px;background:radial-gradient(closest-side, rgba(255,107,0,0.14), transparent 70%);filter:blur(20px);animation:auraDrift 22s ease-in-out infinite;pointer-events:none"></div>
+  <div style="position:absolute;bottom:-200px;left:-160px;width:760px;height:620px;background:radial-gradient(closest-side, rgba(0,229,255,0.10), transparent 70%);filter:blur(20px);animation:auraDrift 28s ease-in-out infinite reverse;pointer-events:none"></div>
+
+  <div style="position:relative;display:flex;flex-direction:column;gap:22px;margin-bottom:52px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,0.42)">Spatial IPTV · Interface System v1</div>
+    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:64px;font-weight:600;letter-spacing:-.035em;line-height:.98;max-width:16ch">Free IPTV Player</div>
+    <div style="max-width:62ch;font-size:17px;line-height:1.6;color:rgba(255,255,255,0.6)">Capas de cristal en vivo, profundidad espacial y un acento de ámbar incandescente. Navega la barra lateral y las pestañas móviles: todo es interactivo.</div>
+  </div>
+
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.34);margin-bottom:16px">01 · Escritorio · 1440 × 900</div>
+
+  <div style="width:1440px;height:900px;border-radius:22px;overflow:hidden;position:relative;display:flex;background:#08080A;border:1px solid rgba(255,255,255,0.09);box-shadow:0 60px 160px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.06)">
+
+    <div style="position:absolute;top:-180px;right:-120px;width:820px;height:620px;background:radial-gradient(closest-side, rgba(255,107,0,0.20), transparent 72%);pointer-events:none"></div>
+    <div style="position:absolute;bottom:-220px;left:120px;width:700px;height:560px;background:radial-gradient(closest-side, rgba(0,229,255,0.12), transparent 72%);pointer-events:none"></div>
+
+    <div style="width:80px;flex:0 0 80px;display:flex;flex-direction:column;align-items:center;padding:20px 0 22px;gap:6px;background:rgba(255,255,255,0.035);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border-right:1px solid rgba(255,255,255,0.07);position:relative;z-index:5">
+      <div style="width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#FFB800,#FF6B00);box-shadow:0 6px 22px rgba(255,107,0,0.45);margin-bottom:20px"></div>
+
+      <div onClick="{{ goInicio }}" title="Inicio" style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:background .25s, color .25s, border-color .25s;background:{{ nav.inicio.bg }};border:1px solid {{ nav.inicio.bd }};color:{{ nav.inicio.fg }}">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"></path></svg>
+        <div style="position:absolute;right:-12px;top:50%;width:5px;height:5px;border-radius:50%;background:#00E5FF;box-shadow:0 0 12px #00E5FF;transform:translateY(-50%);opacity:{{ nav.inicio.dot }};transition:opacity .25s"></div>
+      </div>
+
+      <div onClick="{{ goCanales }}" title="Canales" style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:background .25s, color .25s, border-color .25s;background:{{ nav.canales.bg }};border:1px solid {{ nav.canales.bd }};color:{{ nav.canales.fg }}">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"></rect><path d="M8 4.5L12 8l4-3.5"></path></svg>
+        <div style="position:absolute;right:-12px;top:50%;width:5px;height:5px;border-radius:50%;background:#00E5FF;box-shadow:0 0 12px #00E5FF;transform:translateY(-50%);opacity:{{ nav.canales.dot }};transition:opacity .25s"></div>
+      </div>
+
+      <div onClick="{{ goPelis }}" title="Películas" style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:background .25s, color .25s, border-color .25s;background:{{ nav.pelis.bg }};border:1px solid {{ nav.pelis.bd }};color:{{ nav.pelis.fg }}">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M8 5v14M16 5v14"></path></svg>
+        <div style="position:absolute;right:-12px;top:50%;width:5px;height:5px;border-radius:50%;background:#00E5FF;box-shadow:0 0 12px #00E5FF;transform:translateY(-50%);opacity:{{ nav.pelis.dot }};transition:opacity .25s"></div>
+      </div>
+
+      <div onClick="{{ goPlayer }}" title="Reproductor" style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:background .25s, color .25s, border-color .25s;background:{{ nav.player.bg }};border:1px solid {{ nav.player.bd }};color:{{ nav.player.fg }}">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M10.5 9.2l4.6 2.8-4.6 2.8z"></path></svg>
+        <div style="position:absolute;right:-12px;top:50%;width:5px;height:5px;border-radius:50%;background:#00E5FF;box-shadow:0 0 12px #00E5FF;transform:translateY(-50%);opacity:{{ nav.player.dot }};transition:opacity .25s"></div>
+      </div>
+
+      <div style="width:26px;height:1px;background:rgba(255,255,255,0.09);margin:10px 0"></div>
+
+      <div style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.4);transition:color .25s" style-hover="color:rgba(255,255,255,0.85)">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </div>
+      <div style="width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.4);transition:color .25s" style-hover="color:rgba(255,255,255,0.85)">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>
+      </div>
+
+      <div style="flex:1"></div>
+      <div style="width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,0.75)">MR</div>
+    </div>
+
+    <div style="flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0">
+
+      <div style="height:74px;flex:0 0 74px;display:flex;align-items:center;gap:20px;padding:0 34px;border-bottom:1px solid rgba(255,255,255,0.05);position:relative;z-index:4">
+        <div style="display:flex;align-items:baseline;gap:10px">
+          <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:500;letter-spacing:-.02em">{{ clock }}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,0.38)">{{ weekday }}</div>
+        </div>
+        <sc-if value="{{ showWeather }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:center;gap:9px;padding:7px 14px 7px 11px;border-radius:999px;background:rgba(255,255,255,0.05);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.08)">
+            <div style="width:16px;height:16px;border-radius:50%;background:linear-gradient(140deg,#FFB800,#FF6B00);box-shadow:0 0 14px rgba(255,184,0,0.5)"></div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.82)">21°</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.38)">Madrid · Despejado</div>
+          </div>
+        </sc-if>
+        <div style="flex:1"></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.08);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,0.55)">
+          <div style="width:6px;height:6px;border-radius:50%;background:#00E5FF;box-shadow:0 0 10px #00E5FF;animation:pulseDot 2.4s ease-in-out infinite"></div>
+          1 284 CANALES · 4K
+        </div>
+      </div>
+
+      <sc-if value="{{ isInicio }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+
+          <div style="height:360px;flex:0 0 360px;margin:22px 34px 0;border-radius:24px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.09);box-shadow:0 40px 90px rgba(0,0,0,0.55)">
+            <div style="position:absolute;inset:0;background:repeating-linear-gradient(118deg, rgba(255,255,255,0.055) 0 2px, rgba(255,255,255,0) 2px 11px), linear-gradient(120deg,#16110E,#0B0D12 60%,#0A0A0C)"></div>
+            <div style="position:absolute;top:-40%;right:-10%;width:60%;height:180%;background:radial-gradient(closest-side, rgba(255,107,0,0.35), transparent 70%)"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(8,8,10,0.92) 0%, rgba(8,8,10,0.72) 42%, rgba(8,8,10,0.1) 100%)"></div>
+            <div style="position:absolute;left:50%;top:34%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;color:rgba(255,255,255,0.3);text-transform:uppercase">[ hero artwork 2560×1080 ]</div>
+
+            <div style="position:absolute;left:40px;bottom:40px;right:40px;display:flex;align-items:flex-end;justify-content:space-between;gap:30px">
+              <div style="max-width:560px;display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;padding:5px 10px;border-radius:6px;background:rgba(255,107,0,0.16);border:1px solid rgba(255,107,0,0.35);color:#FFB27A">En directo</div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,0.45)">{{ heroSlide.meta }}</div>
+                </div>
+                <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:56px;font-weight:600;letter-spacing:-.038em;line-height:.96;text-wrap:balance">{{ heroSlide.title }}</div>
+                <div style="font-size:15px;line-height:1.55;color:rgba(255,255,255,0.62);max-width:48ch;text-wrap:pretty">{{ heroSlide.desc }}</div>
+                <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+                  <div style="display:flex;align-items:center;gap:11px;padding:14px 26px 14px 20px;border-radius:16px;cursor:pointer;background:linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,107,0,0.92));backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);box-shadow:0 14px 40px rgba(255,107,0,0.38), inset 0 1px 0 rgba(255,255,255,0.4);color:#160B02;font-weight:600;font-size:15px;transition:transform .2s, box-shadow .2s" style-hover="transform:translateY(-2px);box-shadow:0 20px 54px rgba(255,107,0,0.5), inset 0 1px 0 rgba(255,255,255,0.5)" onClick="{{ goPlayer }}">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6l9 5.4-9 5.4z"></path></svg>
+                    Ver ahora
+                  </div>
+                  <div style="display:flex;align-items:center;gap:9px;padding:14px 22px;border-radius:16px;cursor:pointer;background:rgba(255,255,255,0.06);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.88);font-size:15px;font-weight:500;transition:background .2s" style-hover="background:rgba(255,255,255,0.11)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                    Mi lista
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:7px;padding-bottom:8px">
+                <div onClick="{{ setHero0 }}" style="width:26px;height:4px;border-radius:2px;cursor:pointer;background:{{ heroDots.0 }};box-shadow:{{ heroGlow.0 }};transition:all .3s"></div>
+                <div onClick="{{ setHero1 }}" style="width:26px;height:4px;border-radius:2px;cursor:pointer;background:{{ heroDots.1 }};box-shadow:{{ heroGlow.1 }};transition:all .3s"></div>
+                <div onClick="{{ setHero2 }}" style="width:26px;height:4px;border-radius:2px;cursor:pointer;background:{{ heroDots.2 }};box-shadow:{{ heroGlow.2 }};transition:all .3s"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:38px 34px 0;display:flex;align-items:baseline;justify-content:space-between">
+            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:500;letter-spacing:-.02em">Continuar viendo</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,0.35);cursor:pointer">Ver todo</div>
+          </div>
+
+          <div style="padding:26px 34px 44px;display:flex;gap:34px;perspective:1400px;perspective-origin:20% 50%">
+            <sc-for list="{{ resume }}" as="item" hint-placeholder-count="4">
+              <div style="width:250px;flex:0 0 250px;cursor:pointer;transform:rotateY(-15deg) rotateX(5deg) translateZ(0);transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s" style-hover="transform:rotateY(0deg) rotateX(0deg) translateZ(40px)">
+                <div style="height:142px;border-radius:16px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.1);box-shadow:-18px 24px 50px rgba(0,0,0,0.6)">
+                  <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.06) 0 2px, rgba(255,255,255,0) 2px 10px), linear-gradient(140deg, {{ item.tintA }}, #0A0A0C)"></div>
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,0.32);text-transform:uppercase">[ still 16:9 ]</div>
+                  <div style="position:absolute;left:12px;top:12px;padding:4px 8px;border-radius:6px;background:rgba(8,8,10,0.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,0.7)">{{ item.left }}</div>
+                  <div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,0.12)">
+                    <div style="height:100%;width:{{ item.pct }};background:#00E5FF;box-shadow:0 0 14px rgba(0,229,255,0.9)"></div>
+                  </div>
+                </div>
+                <div style="margin-top:14px;font-size:15px;font-weight:500;letter-spacing:-.01em">{{ item.title }}</div>
+                <div style="margin-top:4px;font-size:13px;color:rgba(255,255,255,0.42)">{{ item.sub }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isCanales }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div style="padding:26px 34px 0;display:flex;align-items:baseline;gap:14px">
+            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.03em">Canales</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,0.35)">{{ channelCount }} resultados</div>
+          </div>
+
+          <div style="padding:22px 34px 0;display:flex;gap:9px;overflow-x:auto">
+            <sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+              <div onClick="{{ c.pick }}" style="flex:0 0 auto;padding:10px 18px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:500;letter-spacing:-.005em;transition:all .25s;background:{{ c.bg }};border:1px solid {{ c.bd }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.name }}</div>
+            </sc-for>
+          </div>
+
+          <div style="padding:16px 34px 0;display:flex;align-items:center;gap:10px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.3)">Idioma</div>
+            <sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+              <div onClick="{{ l.pick }}" style="padding:6px 13px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;transition:all .2s;background:{{ l.bg }};border:1px solid {{ l.bd }};color:{{ l.fg }}">{{ l.name }}</div>
+            </sc-for>
+          </div>
+
+          <div style="margin:24px 34px 34px;flex:1;border-radius:20px;overflow:hidden;background:rgba(255,255,255,0.04);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column">
+            <div style="display:grid;grid-template-columns:56px 1.6fr 1fr 120px 84px;gap:16px;align-items:center;padding:13px 20px;border-bottom:1px solid rgba(255,255,255,0.07);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,0.34)">
+              <div>Logo</div><div>Nombre</div><div>Grupo</div><div>Calidad</div><div></div>
+            </div>
+            <div style="flex:1;overflow-y:auto">
+              <sc-for list="{{ channels }}" as="ch" hint-placeholder-count="8">
+                <div onMouseEnter="{{ ch.enter }}" onMouseLeave="{{ ch.leave }}" style="display:grid;grid-template-columns:56px 1.6fr 1fr 120px 84px;gap:16px;align-items:center;padding:11px 20px;border-bottom:1px solid rgba(255,255,255,0.045);cursor:pointer;transition:background .18s" style-hover="background:rgba(255,255,255,0.055)">
+                  <div style="width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.04em;color:rgba(255,255,255,0.8);background:linear-gradient(150deg, {{ ch.tint }}, rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.1)">{{ ch.abbr }}</div>
+                  <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                    <div style="font-size:15px;font-weight:500;letter-spacing:-.01em">{{ ch.name }}</div>
+                    <div style="font-size:12.5px;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ch.now }}</div>
+                  </div>
+                  <div style="font-size:13px;color:rgba(255,255,255,0.5)">{{ ch.group }}</div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;color:rgba(0,229,255,0.85)">{{ ch.quality }}</div>
+                  <div style="justify-self:end;opacity:{{ ch.op }};transform:translateX({{ ch.shift }});transition:opacity .22s, transform .22s">
+                    <div onClick="{{ goPlayer }}" style="width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB800,#FF6B00);box-shadow:0 6px 20px rgba(255,107,0,0.4);color:#160B02">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6l9 5.4-9 5.4z"></path></svg>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPelis }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;overflow-y:auto;padding-bottom:40px">
+          <div style="padding:26px 34px 0;display:flex;align-items:baseline;gap:14px">
+            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.03em">Películas y series</div>
+          </div>
+
+          <sc-for list="{{ rows }}" as="row" hint-placeholder-count="2">
+            <div style="margin-top:30px">
+              <div style="padding:0 34px;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px">
+                <div style="font-size:17px;font-weight:600;letter-spacing:-.015em">{{ row.title }}</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.32)">{{ row.count }}</div>
+              </div>
+              <div style="padding:14px 34px 30px;display:flex;gap:20px;overflow-x:auto;align-items:stretch">
+                <div style="flex:0 0 470px;width:470px;border-radius:20px;position:relative;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,0.1);transition:transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s" style-hover="transform:translateY(-14px) scale(1.015);box-shadow:0 40px 90px {{ row.lead.glow }}, 0 0 0 1px rgba(255,255,255,0.16)">
+                  <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.055) 0 2px, rgba(255,255,255,0) 2px 11px), linear-gradient(135deg, {{ row.lead.tint }}, #0A0A0C 70%)"></div>
+                  <div style="position:relative;height:290px;display:flex;flex-direction:column;justify-content:flex-end;padding:24px">
+                    <div style="position:absolute;top:20px;left:24px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.34)">[ key art 2:1 ]</div>
+                    <div style="position:absolute;inset:0;background:linear-gradient(0deg, rgba(8,8,10,0.94) 8%, rgba(8,8,10,0.2) 62%)"></div>
+                    <div style="position:relative;display:flex;flex-direction:column;gap:10px">
+                      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1">{{ row.lead.title }}</div>
+                      <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;color:rgba(255,255,255,0.5)">{{ row.lead.meta }}</div>
+                      <sc-if value="{{ showSynopsis }}" hint-placeholder-val="{{ true }}">
+                        <div style="font-size:13.5px;line-height:1.55;color:rgba(255,255,255,0.6);max-width:52ch;text-wrap:pretty">{{ row.lead.synopsis }}</div>
+                      </sc-if>
+                      <div style="display:flex;gap:10px;margin-top:6px">
+                        <div onClick="{{ goPlayer }}" style="display:flex;align-items:center;gap:8px;padding:10px 18px 10px 14px;border-radius:13px;background:linear-gradient(135deg,#FFB800,#FF6B00);box-shadow:0 10px 30px rgba(255,107,0,0.35), inset 0 1px 0 rgba(255,255,255,0.4);color:#160B02;font-size:14px;font-weight:600">
+                          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6l9 5.4-9 5.4z"></path></svg>Reproducir
+                        </div>
+                        <div style="display:flex;align-items:center;padding:10px 16px;border-radius:13px;background:rgba(255,255,255,0.07);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.13);font-size:14px;color:rgba(255,255,255,0.85)">Tráiler</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <sc-for list="{{ row.items }}" as="p" hint-placeholder-count="6">
+                  <div style="flex:0 0 186px;width:186px;cursor:pointer;transition:transform .4s cubic-bezier(.2,.8,.2,1)" style-hover="transform:translateY(-14px) scale(1.045)">
+                    <div style="height:262px;border-radius:16px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.09);transition:box-shadow .4s" style-hover="box-shadow:0 34px 74px {{ p.glow }}, 0 0 0 1px rgba(255,255,255,0.16)">
+                      <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.06) 0 2px, rgba(255,255,255,0) 2px 10px), linear-gradient(150deg, {{ p.tint }}, #0A0A0C 78%)"></div>
+                      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;color:rgba(255,255,255,0.3);text-transform:uppercase">[ póster 2:3 ]</div>
+                      <div style="position:absolute;right:10px;top:10px;padding:4px 7px;border-radius:6px;background:rgba(8,8,10,0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:rgba(255,255,255,0.72)">{{ p.badge }}</div>
+                    </div>
+                    <div style="margin-top:12px;font-size:14px;font-weight:500;letter-spacing:-.01em">{{ p.title }}</div>
+                    <div style="margin-top:3px;font-size:12px;color:rgba(255,255,255,0.4)">{{ p.meta }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+    </div>
+
+    <sc-if value="{{ isPlayer }}" hint-placeholder-val="{{ false }}">
+      <div onMouseMove="{{ wake }}" style="position:absolute;inset:0;z-index:20;background:#050506;cursor:{{ playerCursor }}">
+        <div style="position:absolute;inset:0;background:repeating-linear-gradient(118deg, rgba(255,255,255,0.03) 0 2px, rgba(255,255,255,0) 2px 12px), radial-gradient(70% 80% at 62% 34%, #1A130D, #06060A 72%)"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.26em;color:rgba(255,255,255,0.22);text-transform:uppercase">[ video 4k · mueve el ratón ]</div>
+
+        <div style="position:absolute;inset:0;padding:26px 30px;display:flex;flex-direction:column;justify-content:space-between;opacity:{{ ctlOpacity }};transform:translateY({{ ctlShift }});transition:opacity .4s ease, transform .4s cubic-bezier(.2,.8,.2,1);pointer-events:{{ ctlEvents }}">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div onClick="{{ goInicio }}" style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,0.06);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.12)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"></path></svg>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:3px">
+              <div style="font-size:17px;font-weight:600;letter-spacing:-.015em">Real Madrid — Manchester City</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.45)">Movistar Liga · 4K HDR · Directo</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div style="border-radius:24px;padding:22px 26px 20px;background:rgba(255,255,255,0.055);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.11);box-shadow:0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14)">
+              <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;color:rgba(255,255,255,0.62);width:64px">{{ elapsed }}</div>
+                <div onClick="{{ seek }}" style="flex:1;height:10px;border-radius:999px;position:relative;cursor:pointer;background:linear-gradient(180deg, rgba(0,0,0,0.5), rgba(255,255,255,0.045));box-shadow:inset 0 2px 5px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.09)">
+                  <div style="position:absolute;left:0;top:0;bottom:0;width:{{ pct }};border-radius:999px;background:linear-gradient(90deg, rgba(0,229,255,0.5), #00E5FF);box-shadow:0 0 18px rgba(0,229,255,0.55)"></div>
+                  <div style="position:absolute;top:50%;left:{{ pct }};width:18px;height:18px;margin-left:-9px;border-radius:50%;transform:translateY(-50%);background:linear-gradient(180deg,#FFFFFF,#CFEFF6);box-shadow:0 0 22px rgba(0,229,255,0.9), 0 4px 12px rgba(0,0,0,0.6), inset 0 -1px 2px rgba(0,0,0,0.2)"></div>
+                </div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;color:rgba(255,255,255,0.35);width:64px;text-align:right">-{{ remaining }}</div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div style="width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.82)" style-hover="background:rgba(255,255,255,0.12)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5l-7 7 7 7M20 5l-7 7 7 7"></path></svg>
+                  </div>
+                  <div onClick="{{ togglePlay }}" style="width:60px;height:60px;border-radius:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(135deg,#FFB800,#FF6B00);box-shadow:0 16px 44px rgba(255,107,0,0.45), inset 0 1px 0 rgba(255,255,255,0.45);color:#160B02;transition:transform .2s" style-hover="transform:scale(1.05)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"></rect><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"></rect></svg>
+                  </div>
+                  <div style="width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.82)" style-hover="background:rgba(255,255,255,0.12)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M4 5l7 7-7 7"></path></svg>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;margin-left:10px">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4h3l4 3.5v-11L8 10z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path></svg>
+                    <div style="width:92px;height:5px;border-radius:999px;background:rgba(255,255,255,0.12);position:relative">
+                      <div style="position:absolute;inset:0;width:62%;border-radius:999px;background:rgba(255,255,255,0.8)"></div>
+                      <div style="position:absolute;top:50%;left:62%;width:12px;height:12px;margin-left:-6px;transform:translateY(-50%);border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.6)"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:9px">
+                  <div style="padding:9px 14px;border-radius:12px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.3);color:#8CEEFF;cursor:pointer">4K HDR</div>
+                  <div style="padding:9px 14px;border-radius:12px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);cursor:pointer">ES · AUDIO</div>
+                  <div style="width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.8)" style-hover="background:rgba(255,255,255,0.12)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.34);margin:80px 0 16px">02 · Móvil · 390 × 844</div>
+
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="width:390px;height:844px;flex:0 0 390px;border-radius:48px;position:relative;overflow:hidden;background:#08080A;border:1px solid rgba(255,255,255,0.11);box-shadow:0 50px 120px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.07)">
+      <div style="position:absolute;top:-140px;right:-100px;width:460px;height:400px;background:radial-gradient(closest-side, rgba(255,107,0,0.28), transparent 70%)"></div>
+      <div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);width:106px;height:30px;border-radius:999px;background:#000;z-index:9"></div>
+
+      <div style="position:relative;padding:62px 22px 0;display:flex;align-items:flex-end;justify-content:space-between">
+        <div>
+          <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1">{{ clock }}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-top:5px">{{ weekday }} · Madrid 21°</div>
+        </div>
+        <div style="width:36px;height:36px;border-radius:13px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.11);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:rgba(255,255,255,0.75)">MR</div>
+      </div>
+
+      <div style="margin:22px 18px 0;height:338px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.1);box-shadow:0 30px 70px rgba(0,0,0,0.55)">
+        <div style="position:absolute;inset:0;background:repeating-linear-gradient(118deg, rgba(255,255,255,0.05) 0 2px, rgba(255,255,255,0) 2px 11px), linear-gradient(150deg,#17110C,#0A0A0C 72%)"></div>
+        <div style="position:absolute;top:40%;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.3)">[ hero 9:13 ]</div>
+        <div style="position:absolute;inset:0;background:linear-gradient(0deg, rgba(8,8,10,0.95) 6%, rgba(8,8,10,0.15) 60%)"></div>
+        <div style="position:absolute;left:20px;right:20px;bottom:20px;display:flex;flex-direction:column;gap:12px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;padding:4px 9px;border-radius:6px;background:rgba(255,107,0,0.16);border:1px solid rgba(255,107,0,0.35);color:#FFB27A;align-self:flex-start">En directo</div>
+          <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.02">{{ heroSlide.title }}</div>
+          <div style="display:flex;align-items:center;gap:11px;padding:13px 22px 13px 17px;border-radius:16px;align-self:flex-start;background:linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,107,0,0.92));backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);box-shadow:0 12px 34px rgba(255,107,0,0.4), inset 0 1px 0 rgba(255,255,255,0.42);color:#160B02;font-weight:600;font-size:15px">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6l9 5.4-9 5.4z"></path></svg>Ver ahora
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:26px 22px 0;display:flex;align-items:baseline;justify-content:space-between">
+        <div style="font-size:16px;font-weight:600;letter-spacing:-.015em">Continuar viendo</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.32)">Ver todo</div>
+      </div>
+
+      <div style="padding:18px 22px 0;display:flex;gap:22px;perspective:1000px;perspective-origin:10% 50%">
+        <sc-for list="{{ resumeMobile }}" as="item" hint-placeholder-count="2">
+          <div style="flex:0 0 168px;width:168px;transform:rotateY(-16deg) rotateX(5deg);transform-style:preserve-3d">
+            <div style="height:98px;border-radius:14px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.1);box-shadow:-14px 18px 40px rgba(0,0,0,0.6)">
+              <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.06) 0 2px, rgba(255,255,255,0) 2px 10px), linear-gradient(140deg, {{ item.tintA }}, #0A0A0C)"></div>
+              <div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,0.12)">
+                <div style="height:100%;width:{{ item.pct }};background:#00E5FF;box-shadow:0 0 12px rgba(0,229,255,0.9)"></div>
+              </div>
+            </div>
+            <div style="margin-top:10px;font-size:13.5px;font-weight:500">{{ item.title }}</div>
+            <div style="margin-top:2px;font-size:11.5px;color:rgba(255,255,255,0.4)">{{ item.left }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="position:absolute;left:16px;right:16px;bottom:18px;height:68px;border-radius:26px;background:rgba(255,255,255,0.055);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.11);box-shadow:0 22px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14);display:flex;align-items:center;padding:8px;z-index:8">
+        <div style="position:absolute;top:8px;left:8px;height:52px;width:{{ pillW }};border-radius:19px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.14);box-shadow:0 0 26px rgba(0,229,255,0.22), inset 0 1px 0 rgba(255,255,255,0.2);transform:translateX({{ pillX }});transition:transform .48s cubic-bezier(.32,1.5,.42,1), width .4s"></div>
+        <div onClick="{{ tab0 }}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;z-index:2;cursor:pointer;color:{{ tabs.0 }};transition:color .3s">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"></path></svg>
+          <div style="font-size:9.5px;letter-spacing:.04em;font-weight:500">Inicio</div>
+        </div>
+        <div onClick="{{ tab1 }}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;z-index:2;cursor:pointer;color:{{ tabs.1 }};transition:color .3s">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"></rect><path d="M8 4.5L12 8l4-3.5"></path></svg>
+          <div style="font-size:9.5px;letter-spacing:.04em;font-weight:500">Canales</div>
+        </div>
+        <div onClick="{{ tab2 }}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;z-index:2;cursor:pointer;color:{{ tabs.2 }};transition:color .3s">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M8 5v14M16 5v14"></path></svg>
+          <div style="font-size:9.5px;letter-spacing:.04em;font-weight:500">Cine</div>
+        </div>
+        <div onClick="{{ tab3 }}" style="flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;z-index:2;cursor:pointer;color:{{ tabs.3 }};transition:color .3s">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>
+          <div style="font-size:9.5px;letter-spacing:.04em;font-weight:500">Mi lista</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="width:390px;height:844px;flex:0 0 390px;border-radius:48px;position:relative;overflow:hidden;background:#08080A;border:1px solid rgba(255,255,255,0.11);box-shadow:0 50px 120px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.07)">
+      <div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);width:106px;height:30px;border-radius:999px;background:#000;z-index:9"></div>
+      <div style="position:absolute;bottom:-160px;left:-80px;width:440px;height:380px;background:radial-gradient(closest-side, rgba(0,229,255,0.16), transparent 70%)"></div>
+
+      <div style="position:relative;padding:62px 22px 0">
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.032em">Canales</div>
+      </div>
+
+      <div style="padding:18px 0 0;display:flex;gap:8px;overflow-x:auto;padding-left:22px;padding-right:22px">
+        <sc-for list="{{ cats }}" as="c" hint-placeholder-count="5">
+          <div onClick="{{ c.pick }}" style="flex:0 0 auto;padding:9px 15px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;transition:all .25s;background:{{ c.bg }};border:1px solid {{ c.bd }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.name }}</div>
+        </sc-for>
+      </div>
+
+      <div style="padding:14px 22px 0;display:flex;gap:8px;align-items:center">
+        <sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+          <div onClick="{{ l.pick }}" style="padding:6px 12px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;background:{{ l.bg }};border:1px solid {{ l.bd }};color:{{ l.fg }}">{{ l.name }}</div>
+        </sc-for>
+      </div>
+
+      <div style="margin:18px 16px 0;border-radius:22px;background:rgba(255,255,255,0.045);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.09);overflow-y:auto;height:452px">
+        <sc-for list="{{ channels }}" as="ch" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;gap:13px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div style="width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(255,255,255,0.8);background:linear-gradient(150deg, {{ ch.tint }}, rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.1)">{{ ch.abbr }}</div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <div style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ch.name }}</div>
+              <div style="font-size:11.5px;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ch.now }}</div>
+            </div>
+            <div style="width:32px;height:32px;flex:0 0 32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB800,#FF6B00);box-shadow:0 6px 18px rgba(255,107,0,0.35);color:#160B02">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6l9 5.4-9 5.4z"></path></svg>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="position:absolute;left:16px;right:16px;bottom:18px;height:68px;border-radius:26px;background:rgba(255,255,255,0.055);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.11);box-shadow:0 22px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14);display:flex;align-items:center;padding:8px">
+        <div style="position:absolute;top:8px;left:8px;height:52px;width:{{ pillW }};border-radius:19px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.14);box-shadow:0 0 26px rgba(0,229,255,0.22), inset 0 1px 0 rgba(255,255,255,0.2);transform:translateX({{ pillX }});transition:transform .48s cubic-bezier(.32,1.5,.42,1)"></div>
+        <div onClick="{{ tab0 }}" style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;cursor:pointer;color:{{ tabs.0 }}">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"></path></svg>
+        </div>
+        <div onClick="{{ tab1 }}" style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;cursor:pointer;color:{{ tabs.1 }}">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"></rect><path d="M8 4.5L12 8l4-3.5"></path></svg>
+        </div>
+        <div onClick="{{ tab2 }}" style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;cursor:pointer;color:{{ tabs.2 }}">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M8 5v14M16 5v14"></path></svg>
+        </div>
+        <div onClick="{{ tab3 }}" style="flex:1;height:52px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;cursor:pointer;color:{{ tabs.3 }}">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>
+        </div>
+      </div>
+    </div>
+
+    <div style="width:390px;height:844px;flex:0 0 390px;border-radius:48px;position:relative;overflow:hidden;background:#08080A;border:1px solid rgba(255,255,255,0.11);box-shadow:0 50px 120px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.07)">
+      <div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);width:106px;height:30px;border-radius:999px;background:#000;z-index:9"></div>
+
+      <div style="position:relative;padding:62px 22px 0">
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.032em">Cine</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,0.38);margin-top:6px">Mantén pulsado para previsualizar</div>
+      </div>
+
+      <div style="padding:22px 22px 0;position:relative">
+        <div style="position:absolute;left:22px;right:22px;top:34px;height:300px;border-radius:26px;background:radial-gradient(closest-side, rgba(255,107,0,0.4), transparent 72%);filter:blur(26px)"></div>
+        <div style="position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);transform:scale(1.02) translateY(-6px);box-shadow:0 34px 76px rgba(255,107,0,0.28)">
+          <div style="height:330px;position:relative">
+            <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.055) 0 2px, rgba(255,255,255,0) 2px 11px), linear-gradient(145deg,#2A160A,#0A0A0C 76%)"></div>
+            <div style="position:absolute;top:16px;left:18px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,0.32)">[ póster 2:3 ]</div>
+            <div style="position:absolute;inset:0;background:linear-gradient(0deg, rgba(8,8,10,0.95) 8%, rgba(8,8,10,0.1) 62%)"></div>
+            <div style="position:absolute;left:18px;right:18px;bottom:18px;display:flex;flex-direction:column;gap:9px">
+              <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1">Fractura Solar</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:rgba(255,255,255,0.5)">2025 · 4K HDR · 2H 08M</div>
+              <div style="font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.6);text-wrap:pretty">Una ingeniera orbital descubre que la tormenta que apagó la Tierra fue provocada desde dentro.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:22px 22px 0;display:flex;gap:14px;overflow-x:auto">
+        <sc-for list="{{ mobilePosters }}" as="p" hint-placeholder-count="3">
+          <div style="flex:0 0 116px;width:116px">
+            <div style="height:164px;border-radius:14px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.09)">
+              <div style="position:absolute;inset:0;background:repeating-linear-gradient(122deg, rgba(255,255,255,0.06) 0 2px, rgba(255,255,255,0) 2px 10px), linear-gradient(150deg, {{ p.tint }}, #0A0A0C 78%)"></div>
+            </div>
+            <div style="margin-top:9px;font-size:12.5px;font-weight:500">{{ p.title }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="position:absolute;left:16px;right:16px;bottom:18px;padding:18px 20px 20px;border-radius:26px;background:rgba(255,255,255,0.055);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.11);box-shadow:0 22px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.14)">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(255,255,255,0.6)">{{ elapsed }}</div>
+          <div style="flex:1;height:9px;border-radius:999px;position:relative;background:linear-gradient(180deg, rgba(0,0,0,0.5), rgba(255,255,255,0.045));box-shadow:inset 0 2px 5px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.09)">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:{{ pct }};border-radius:999px;background:linear-gradient(90deg, rgba(0,229,255,0.5), #00E5FF);box-shadow:0 0 16px rgba(0,229,255,0.55)"></div>
+            <div style="position:absolute;top:50%;left:{{ pct }};width:17px;height:17px;margin-left:-8.5px;border-radius:50%;transform:translateY(-50%);background:linear-gradient(180deg,#FFFFFF,#CFEFF6);box-shadow:0 0 20px rgba(0,229,255,0.9), 0 4px 10px rgba(0,0,0,0.6)"></div>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(255,255,255,0.35)">-{{ remaining }}</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:22px">
+          <div style="color:rgba(255,255,255,0.8)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5l-7 7 7 7M20 5l-7 7 7 7"></path></svg></div>
+          <div onClick="{{ togglePlay }}" style="width:58px;height:58px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB800,#FF6B00);box-shadow:0 14px 38px rgba(255,107,0,0.45), inset 0 1px 0 rgba(255,255,255,0.45);color:#160B02">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.2l12 7.8-12 7.8z"></path></svg>
+          </div>
+          <div style="color:rgba(255,255,255,0.8)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M4 5l7 7-7 7"></path></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1600,&quot;height&quot;:1000},&quot;showWeather&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Contenido&quot;},&quot;showSynopsis&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Contenido&quot;},&quot;autoplayHero&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Comportamiento&quot;}}">
+const CH = [
+  { name:'Movistar LaLiga', abbr:'MLL', group:'Deportes · Fútbol', quality:'4K', cat:'Deportes', lang:'ES', now:'Real Madrid — Manchester City · 2ª parte', tint:'rgba(0,229,255,0.18)' },
+  { name:'DAZN 1', abbr:'DZ1', group:'Deportes · Motor', quality:'FHD', cat:'Deportes', lang:'ES', now:'MotoGP Misano · Clasificación', tint:'rgba(255,107,0,0.2)' },
+  { name:'Eurosport 2', abbr:'ES2', group:'Deportes · Ciclismo', quality:'FHD', cat:'Deportes', lang:'EN', now:'Vuelta a España · Etapa 14', tint:'rgba(255,184,0,0.16)' },
+  { name:'Sky Sport Arena', abbr:'SKY', group:'Deportes · Multi', quality:'4K', cat:'Deportes', lang:'EN', now:'Premier League Review', tint:'rgba(0,229,255,0.14)' },
+  { name:'Beín Sports 3', abbr:'BS3', group:'Deportes · Tenis', quality:'FHD', cat:'Deportes', lang:'FR', now:'ATP Cincinnati · Semifinal', tint:'rgba(140,200,255,0.14)' },
+  { name:'Movistar Deportes', abbr:'MD', group:'Deportes · Magazine', quality:'HD', cat:'Deportes', lang:'ES', now:'El Día Después', tint:'rgba(255,107,0,0.14)' },
+  { name:'Movistar LaLiga 2', abbr:'ML2', group:'Deportes · Fútbol', quality:'FHD', cat:'Deportes', lang:'ES', now:'Betis — Villarreal · Previa', tint:'rgba(0,229,255,0.16)' },
+  { name:'Movistar Golf', abbr:'GLF', group:'Deportes · Golf', quality:'4K', cat:'Deportes', lang:'ES', now:'BMW Championship · Ronda 3', tint:'rgba(255,184,0,0.14)' },
+  { name:'Teledeporte', abbr:'TDP', group:'Deportes · Público', quality:'HD', cat:'Deportes', lang:'ES', now:'Mundial de Atletismo · Final 400m', tint:'rgba(140,200,255,0.13)' },
+  { name:'Real Madrid TV', abbr:'RMT', group:'Deportes · Club', quality:'FHD', cat:'Deportes', lang:'ES', now:'Rueda de prensa · Post partido', tint:'rgba(255,255,255,0.1)' },
+  { name:'Movistar Vamos', abbr:'VMS', group:'Deportes · Multi', quality:'FHD', cat:'Deportes', lang:'ES', now:'Vamos a Jugar · Baloncesto ACB', tint:'rgba(255,107,0,0.18)' },
+  { name:'Eurosport 1', abbr:'ES1', group:'Deportes · Invierno', quality:'FHD', cat:'Deportes', lang:'ES', now:'Ciclismo · Resumen de etapa', tint:'rgba(0,229,255,0.12)' },
+  { name:'Gol Play', abbr:'GOL', group:'Deportes · Fútbol', quality:'HD', cat:'Deportes', lang:'ES', now:'Segunda División · Jornada 3', tint:'rgba(255,184,0,0.12)' },
+  { name:'RTVE 24H', abbr:'24H', group:'Noticias · Nacional', quality:'FHD', cat:'Noticias', lang:'ES', now:'Telediario · Edición noche', tint:'rgba(0,229,255,0.16)' },
+  { name:'France 24', abbr:'F24', group:'Noticias · Internacional', quality:'HD', cat:'Noticias', lang:'FR', now:'Le Journal de l\'Économie', tint:'rgba(140,200,255,0.16)' },
+  { name:'Bloomberg TV', abbr:'BBG', group:'Noticias · Mercados', quality:'FHD', cat:'Noticias', lang:'EN', now:'Markets Wrap · Asia Open', tint:'rgba(255,184,0,0.16)' },
+  { name:'Al Jazeera Eng', abbr:'AJE', group:'Noticias · Global', quality:'HD', cat:'Noticias', lang:'EN', now:'Inside Story', tint:'rgba(0,229,255,0.12)' },
+  { name:'Movistar Estrenos', abbr:'EST', group:'Cine · Estrenos', quality:'4K', cat:'Cine', lang:'ES', now:'Fractura Solar (2025)', tint:'rgba(255,107,0,0.22)' },
+  { name:'TCM Classic', abbr:'TCM', group:'Cine · Clásico', quality:'HD', cat:'Cine', lang:'EN', now:'The Third Man (1949)', tint:'rgba(255,184,0,0.14)' },
+  { name:'Ciné+ Frisson', abbr:'CF', group:'Cine · Thriller', quality:'FHD', cat:'Cine', lang:'FR', now:'Nuit Blanche', tint:'rgba(140,200,255,0.13)' },
+  { name:'AMC Break', abbr:'AMC', group:'Series · Drama', quality:'FHD', cat:'Series', lang:'EN', now:'Better Call Saul · S05E07', tint:'rgba(0,229,255,0.15)' },
+  { name:'Calle 13', abbr:'C13', group:'Series · Crimen', quality:'HD', cat:'Series', lang:'ES', now:'Ley y Orden · UVE', tint:'rgba(255,107,0,0.16)' },
+  { name:'Nat Geo Wild 4K', abbr:'NGW', group:'Documental · Natura', quality:'4K', cat:'Documental', lang:'ES', now:'Serengeti · Estación seca', tint:'rgba(255,184,0,0.18)' },
+  { name:'Arte HD', abbr:'ART', group:'Documental · Cultura', quality:'FHD', cat:'Documental', lang:'FR', now:'Architectures · Le Bauhaus', tint:'rgba(140,200,255,0.15)' },
+  { name:'Boing', abbr:'BNG', group:'Infantil · Animación', quality:'HD', cat:'Infantil', lang:'ES', now:'Doraemon', tint:'rgba(0,229,255,0.13)' }
+];
+
+const HERO = [
+  { title:'Champions League\nSemifinal en vivo', meta:'21:00 CET · MOVISTAR LALIGA · 4K HDR', desc:'Real Madrid recibe al Manchester City con el marcador global empatado. Audio multicámara y estadísticas en vivo disponibles.' },
+  { title:'Fractura Solar', meta:'ESTRENO · 2H 08M · DOLBY ATMOS', desc:'Una ingeniera orbital descubre que la tormenta que apagó la Tierra fue provocada desde dentro de su propia estación.' },
+  { title:'Serengeti 4K', meta:'DOCUSERIE · T2 · NAT GEO WILD', desc:'Seis meses de rodaje en la estación seca, filmado con ópticas térmicas para seguir a la manada de noche.' }
+];
+
+const CATS = ['Todos','Deportes','Noticias','Cine','Series','Documental','Infantil'];
+const LANGS = ['ES','EN','FR'];
+
+const ROWS = [
+  { title:'Estrenos de la semana', count:'42 títulos',
+    lead:{ title:'Fractura Solar', meta:'2025 · CIENCIA FICCIÓN · 4K HDR', synopsis:'Tras el apagón global, una ingeniera orbital reconstruye las últimas 90 horas de la estación y encuentra una firma humana en el origen de la tormenta.', tint:'#2A160A', glow:'rgba(255,107,0,0.42)' },
+    items:[
+      { title:'Vento Nero', meta:'2025 · Thriller', badge:'4K', tint:'#0E1A22', glow:'rgba(0,229,255,0.38)' },
+      { title:'La Casa de Sal', meta:'2024 · Drama', badge:'HDR', tint:'#241408', glow:'rgba(255,184,0,0.36)' },
+      { title:'Умбра', meta:'2025 · Misterio', badge:'4K', tind:'', tint:'#171024', glow:'rgba(180,140,255,0.32)' },
+      { title:'Nightline', meta:'2023 · Acción', badge:'FHD', tint:'#0B1A15', glow:'rgba(0,229,180,0.32)' },
+      { title:'Aurora 7', meta:'2025 · Espacio', badge:'4K', tint:'#101828', glow:'rgba(120,170,255,0.34)' },
+      { title:'El Silbido', meta:'2024 · Terror', badge:'HDR', tint:'#1E0C0C', glow:'rgba(255,90,90,0.32)' }
+    ] },
+  { title:'Series que arrasan', count:'118 temporadas',
+    lead:{ title:'Puerto Ámbar', meta:'T3 · 8 EPISODIOS · 4K', synopsis:'La inspectora Vidal vuelve al puerto donde creció para investigar una red de contrabando que su propia familia ayudó a construir.', tint:'#231708', glow:'rgba(255,184,0,0.4)' },
+    items:[
+      { title:'Frecuencia', meta:'T2 · Sci-fi', badge:'4K', tint:'#0D1A20', glow:'rgba(0,229,255,0.36)' },
+      { title:'Molино', meta:'T1 · Drama', badge:'FHD', tint:'#1A1206', glow:'rgba(255,150,40,0.32)' },
+      { title:'Kald', meta:'T4 · Nórdico', badge:'HDR', tint:'#0E1420', glow:'rgba(140,180,255,0.32)' },
+      { title:'Alta Mar Roja', meta:'T1 · Bélico', badge:'4K', tint:'#1C0E0E', glow:'rgba(255,110,90,0.3)' },
+      { title:'Neón 04', meta:'T2 · Cyber', badge:'4K', tint:'#12102A', glow:'rgba(160,140,255,0.34)' },
+      { title:'Costa Zero', meta:'T1 · Thriller', badge:'FHD', tint:'#0B1712', glow:'rgba(0,229,190,0.3)' }
+    ] }
+];
+
+const RESUME = [
+  { title:'Puerto Ámbar', sub:'T3 · E4 — Marea baja', left:'28 MIN', pct:'62%', tintA:'#241708' },
+  { title:'Serengeti 4K', sub:'T2 · E2 — Estación seca', left:'11 MIN', pct:'84%', tintA:'#122018' },
+  { title:'Vento Nero', sub:'Película · 2025', left:'1 H 04', pct:'31%', tintA:'#0E1A22' },
+  { title:'Bloomberg Daybreak', sub:'Emisión del 19 ago', left:'6 MIN', pct:'91%', tintA:'#1D1608' }
+];
+
+class Component extends DCLogic {
+  state = { screen:'inicio', hero:0, cat:'Deportes', lang:'ES', tab:0, controls:true, pct:38, hoverRow:-1, now:new Date() };
+
+  componentDidMount() {
+    this._clock = setInterval(() => this.setState({ now:new Date() }), 20000);
+    if (this.props.autoplayHero !== false) {
+      this._hero = setInterval(() => this.setState(s => ({ hero:(s.hero + 1) % 3 })), 7000);
+    }
+  }
+  componentWillUnmount() { clearInterval(this._clock); clearInterval(this._hero); clearTimeout(this._hide); }
+
+  wake = () => {
+    clearTimeout(this._hide);
+    if (!this.state.controls) this.setState({ controls:true });
+    this._hide = setTimeout(() => this.setState({ controls:false }), 2600);
+  };
+
+  go = (screen) => () => {
+    this.setState({ screen });
+    if (screen === 'player') { clearTimeout(this._hide); this._hide = setTimeout(() => this.setState({ controls:false }), 2600); }
+  };
+
+  navStyle(key) {
+    const on = this.state.screen === key;
+    return {
+      bg: on ? 'rgba(255,255,255,0.09)' : 'transparent',
+      bd: on ? 'rgba(255,255,255,0.14)' : 'transparent',
+      fg: on ? '#FFFFFF' : 'rgba(255,255,255,0.42)',
+      dot: on ? 1 : 0
+    };
+  }
+
+  fmt(mins) {
+    const total = Math.round(mins * 60);
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+    return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  renderVals() {
+    const s = this.state;
+    const total = 132;
+    const done = total * s.pct / 100;
+    const hero = HERO[s.hero];
+    const filtered = CH.filter(c => (s.cat === 'Todos' || c.cat === s.cat) && c.lang === s.lang);
+    const list = filtered.length ? filtered : CH.filter(c => s.cat === 'Todos' || c.cat === s.cat);
+
+    return {
+      clock: s.now.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }),
+      weekday: s.now.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'short' }),
+      showWeather: this.props.showWeather !== false,
+      showSynopsis: this.props.showSynopsis !== false,
+
+      isInicio: s.screen === 'inicio',
+      isCanales: s.screen === 'canales',
+      isPelis: s.screen === 'pelis',
+      isPlayer: s.screen === 'player',
+      goInicio: this.go('inicio'), goCanales: this.go('canales'), goPelis: this.go('pelis'), goPlayer: this.go('player'),
+      nav: { inicio:this.navStyle('inicio'), canales:this.navStyle('canales'), pelis:this.navStyle('pelis'), player:this.navStyle('player') },
+
+      heroSlide: { title:hero.title.replace('\n', ' '), meta:hero.meta, desc:hero.desc },
+      heroDots: [0,1,2].map(i => i === s.hero ? '#00E5FF' : 'rgba(255,255,255,0.22)'),
+      heroGlow: [0,1,2].map(i => i === s.hero ? '0 0 14px rgba(0,229,255,0.85)' : 'none'),
+      setHero0: () => this.setState({ hero:0 }), setHero1: () => this.setState({ hero:1 }), setHero2: () => this.setState({ hero:2 }),
+
+      resume: RESUME,
+      resumeMobile: RESUME.slice(0, 2),
+      rows: ROWS,
+      mobilePosters: ROWS[0].items.slice(0, 3),
+
+      cats: CATS.map(name => {
+        const on = name === s.cat;
+        return { name, pick: () => this.setState({ cat:name }),
+          bg: on ? 'linear-gradient(135deg, rgba(255,184,0,0.9), rgba(255,107,0,0.9))' : 'rgba(255,255,255,0.05)',
+          bd: on ? 'rgba(255,184,0,0.5)' : 'rgba(255,255,255,0.1)',
+          fg: on ? '#170B02' : 'rgba(255,255,255,0.68)',
+          sh: on ? '0 8px 26px rgba(255,107,0,0.36), inset 0 1px 0 rgba(255,255,255,0.4)' : 'none' };
+      }),
+      langs: LANGS.map(name => {
+        const on = name === s.lang;
+        return { name, pick: () => this.setState({ lang:name }),
+          bg: on ? 'rgba(0,229,255,0.14)' : 'rgba(255,255,255,0.04)',
+          bd: on ? 'rgba(0,229,255,0.45)' : 'rgba(255,255,255,0.09)',
+          fg: on ? '#8CEEFF' : 'rgba(255,255,255,0.45)' };
+      }),
+      channels: list.map((c, i) => Object.assign({}, c, {
+        enter: () => this.setState({ hoverRow:i }),
+        leave: () => this.setState(st => st.hoverRow === i ? { hoverRow:-1 } : null),
+        op: s.hoverRow === i ? 1 : 0,
+        shift: s.hoverRow === i ? '0px' : '6px'
+      })),
+      channelCount: list.length,
+
+      elapsed: this.fmt(done),
+      remaining: this.fmt(total - done),
+      pct: s.pct + '%',
+      seek: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        this.setState({ pct: Math.max(2, Math.min(98, Math.round((e.clientX - r.left) / r.width * 100))) });
+      },
+      togglePlay: () => this.setState({ pct: Math.min(96, s.pct + 4) }),
+      wake: this.wake,
+      ctlOpacity: s.controls ? 1 : 0,
+      ctlShift: s.controls ? '0px' : '14px',
+      ctlEvents: s.controls ? 'auto' : 'none',
+      playerCursor: s.controls ? 'default' : 'none',
+
+      tab0: () => this.setState({ tab:0 }), tab1: () => this.setState({ tab:1 }), tab2: () => this.setState({ tab:2 }), tab3: () => this.setState({ tab:3 }),
+      tabs: [0,1,2,3].map(i => i === s.tab ? '#FFFFFF' : 'rgba(255,255,255,0.4)'),
+      pillW: 'calc((100% - 16px) / 4)',
+      pillX: 'calc(' + s.tab + ' * (100% + 0px))'
+    };
+  }
+}
+
+</script>
+</body>
+</html>

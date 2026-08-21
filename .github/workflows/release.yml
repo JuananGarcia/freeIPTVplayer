@@ -1,0 +1,99 @@
+name: Release
+
+# Publica los binarios al empujar una etiqueta de versión:
+#   git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.41.6'
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build macos --release
+      - name: Empaquetar
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent \
+            "Free IPTV Player.app" "$GITHUB_WORKSPACE/FreeIPTVPlayer-macos.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: FreeIPTVPlayer-macos.zip
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build windows --release
+      - name: Empaquetar
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath FreeIPTVPlayer-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: FreeIPTVPlayer-windows.zip
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build apk --release
+      - name: Renombrar
+        run: mv build/app/outputs/flutter-apk/app-release.apk FreeIPTVPlayer-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: FreeIPTVPlayer-android.apk
+
+  publish:
+    name: Publicar release
+    needs: [macos, windows, android]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            FreeIPTVPlayer-macos.zip
+            FreeIPTVPlayer-windows.zip
+            FreeIPTVPlayer-android.apk
+          generate_release_notes: true

@@ -1,0 +1,256 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_mark.dart';
+import 'app_destination.dart';
+
+/// The 80 px glass sidebar from the desktop artboard.
+///
+/// Each item is a 48 px rounded square; the active one gains a translucent
+/// fill and a glowing cyan dot on its right edge.
+class AppRail extends StatelessWidget {
+  const AppRail({
+    required this.current,
+    required this.onSelect,
+    required this.onSearch,
+    super.key,
+  });
+
+  final AppDestination current;
+  final ValueChanged<AppDestination> onSelect;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: AppSpacing.railWidth,
+    child: ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.glassRail,
+            border: Border(
+              right: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              const AppMark(),
+              const SizedBox(height: 20),
+              for (final destination in [
+                AppDestination.home,
+                AppDestination.channels,
+                AppDestination.vod,
+                AppDestination.favorites,
+              ])
+                _RailItem(
+                  destination: destination,
+                  selected: current == destination,
+                  onTap: () => onSelect(destination),
+                ),
+              const SizedBox(height: 10),
+              Container(
+                width: 26,
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.09),
+              ),
+              const SizedBox(height: 10),
+              _RailIcon(
+                icon: Icons.search_rounded,
+                tooltip: 'Buscar',
+                onTap: onSearch,
+              ),
+              _RailItem(
+                destination: AppDestination.settings,
+                selected: current == AppDestination.settings,
+                onTap: () => onSelect(AppDestination.settings),
+              ),
+              const Spacer(),
+              const _RailAvatar(),
+              const SizedBox(height: 22),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RailItem extends StatefulWidget {
+  const _RailItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailItem> createState() => _RailItemState();
+}
+
+class _RailItemState extends State<_RailItem> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Tooltip(
+        message: widget.destination.label,
+        preferBelow: false,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: widget.destination.label,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: GestureDetector(
+              onTap: widget.onTap,
+              child: SizedBox(
+                width: 60,
+                height: 48,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: AppMotion.normal,
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.glassSelected
+                            : (_hovered
+                                  ? Colors.white.withValues(alpha: 0.05)
+                                  : Colors.transparent),
+                        borderRadius: const BorderRadius.all(
+                          AppRadius.navItem,
+                        ),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.borderStrong
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Icon(
+                        selected
+                            ? widget.destination.selectedIcon
+                            : widget.destination.icon,
+                        size: 21,
+                        color: selected
+                            ? AppColors.foregroundStrong
+                            : Colors.white.withValues(
+                                alpha: _hovered ? 0.7 : 0.42,
+                              ),
+                      ),
+                    ),
+                    // The glowing cyan presence dot on the right edge.
+                    Positioned(
+                      right: 0,
+                      child: AnimatedOpacity(
+                        opacity: selected ? 1 : 0,
+                        duration: AppMotion.normal,
+                        child: Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.cyan,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.cyan,
+                                blurRadius: 12,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailIcon extends StatefulWidget {
+  const _RailIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailIcon> createState() => _RailIconState();
+}
+
+class _RailIconState extends State<_RailIcon> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: widget.tooltip,
+    preferBelow: false,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(
+            widget.icon,
+            size: 21,
+            color: Colors.white.withValues(alpha: _hovered ? 0.85 : 0.4),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RailAvatar extends StatelessWidget {
+  const _RailAvatar();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.borderStrong),
+    ),
+    child: Text(
+      'MR',
+      style: AppType.body(
+        size: 12,
+        weight: FontWeight.w600,
+        height: 1,
+        color: Colors.white.withValues(alpha: 0.75),
+      ),
+    ),
+  );
+}
