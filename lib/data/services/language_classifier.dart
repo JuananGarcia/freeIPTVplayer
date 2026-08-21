@@ -1,4 +1,5 @@
 import '../../domain/entities/media_language.dart';
+import 'classification_rules.g.dart';
 
 /// Infers a stream's language from the scraps an M3U actually gives us:
 /// the display title, the `group-title` and the `tvg-id` suffix.
@@ -15,144 +16,16 @@ class LanguageClassifier {
   const LanguageClassifier();
 
   /// Country / region words mapped to the language they imply.
-  static const Map<String, MediaLanguage> _countryWords = {
-    // Spanish-speaking
-    'espana': MediaLanguage.spanish,
-    'españa': MediaLanguage.spanish,
-    'spain': MediaLanguage.spanish,
-    'spanish': MediaLanguage.spanish,
-    'castellano': MediaLanguage.spanish,
-    'español': MediaLanguage.spanish,
-    'espanol': MediaLanguage.spanish,
-    'latino': MediaLanguage.spanish,
-    'latina': MediaLanguage.spanish,
-    'latam': MediaLanguage.spanish,
-    'mexico': MediaLanguage.spanish,
-    'méxico': MediaLanguage.spanish,
-    'argentina': MediaLanguage.spanish,
-    'colombia': MediaLanguage.spanish,
-    'chile': MediaLanguage.spanish,
-    'peru': MediaLanguage.spanish,
-    'venezuela': MediaLanguage.spanish,
-    'uruguay': MediaLanguage.spanish,
-    'ecuador': MediaLanguage.spanish,
-    // English-speaking
-    'usa': MediaLanguage.english,
-    'united states': MediaLanguage.english,
-    'uk': MediaLanguage.english,
-    'england': MediaLanguage.english,
-    'british': MediaLanguage.english,
-    'ireland': MediaLanguage.english,
-    'canada': MediaLanguage.english,
-    'australia': MediaLanguage.english,
-    'english': MediaLanguage.english,
-    'ingles': MediaLanguage.english,
-    'inglés': MediaLanguage.english,
-    // French
-    'france': MediaLanguage.french,
-    'francia': MediaLanguage.french,
-    'french': MediaLanguage.french,
-    'francais': MediaLanguage.french,
-    'français': MediaLanguage.french,
-    'frances': MediaLanguage.french,
-    'belgique': MediaLanguage.french,
-    'quebec': MediaLanguage.french,
-    // Portuguese
-    'portugal': MediaLanguage.portuguese,
-    'brasil': MediaLanguage.portuguese,
-    'brazil': MediaLanguage.portuguese,
-    'portuguese': MediaLanguage.portuguese,
-    'portugues': MediaLanguage.portuguese,
-    'português': MediaLanguage.portuguese,
-    // Italian
-    'italia': MediaLanguage.italian,
-    'italy': MediaLanguage.italian,
-    'italian': MediaLanguage.italian,
-    'italiano': MediaLanguage.italian,
-    // German
-    'deutschland': MediaLanguage.german,
-    'germany': MediaLanguage.german,
-    'alemania': MediaLanguage.german,
-    'german': MediaLanguage.german,
-    'deutsch': MediaLanguage.german,
-    'austria': MediaLanguage.german,
-    'schweiz': MediaLanguage.german,
-    // Arabic
-    'arabic': MediaLanguage.arabic,
-    'arabe': MediaLanguage.arabic,
-    'árabe': MediaLanguage.arabic,
-    'maroc': MediaLanguage.arabic,
-    'egypt': MediaLanguage.arabic,
-    'qatar': MediaLanguage.arabic,
-    'saudi': MediaLanguage.arabic,
-  };
+  ///
+  /// Table in `shared/rules/languages.json`, shared with the native TV
+  /// clients. Iteration order is significant.
+  static const Map<String, MediaLanguage> _countryWords = kCountryWords;
 
   /// ISO-ish tags that appear as `|ES|`, `[EN]`, `(FR)` or a `tvg-id` suffix.
-  static const Map<String, MediaLanguage> _codeTags = {
-    'es': MediaLanguage.spanish,
-    'esp': MediaLanguage.spanish,
-    'mx': MediaLanguage.spanish,
-    'ar': MediaLanguage.spanish,
-    'co': MediaLanguage.spanish,
-    'cl': MediaLanguage.spanish,
-    'pe': MediaLanguage.spanish,
-    've': MediaLanguage.spanish,
-    'en': MediaLanguage.english,
-    'eng': MediaLanguage.english,
-    'us': MediaLanguage.english,
-    'uk': MediaLanguage.english,
-    'gb': MediaLanguage.english,
-    'ca': MediaLanguage.english,
-    'au': MediaLanguage.english,
-    'ie': MediaLanguage.english,
-    'fr': MediaLanguage.french,
-    'fra': MediaLanguage.french,
-    'be': MediaLanguage.french,
-    'pt': MediaLanguage.portuguese,
-    'br': MediaLanguage.portuguese,
-    'it': MediaLanguage.italian,
-    'ita': MediaLanguage.italian,
-    'de': MediaLanguage.german,
-    'deu': MediaLanguage.german,
-    'ger': MediaLanguage.german,
-    'at': MediaLanguage.german,
-    'ch': MediaLanguage.german,
-    'sa': MediaLanguage.arabic,
-    'eg': MediaLanguage.arabic,
-    'ma': MediaLanguage.arabic,
-    'qa': MediaLanguage.arabic,
-  };
+  static const Map<String, MediaLanguage> _codeTags = kCodeTags;
 
   /// Words that only really occur in one language's programme titles.
-  static const Map<String, MediaLanguage> _stopWords = {
-    'noticias': MediaLanguage.spanish,
-    'deportes': MediaLanguage.spanish,
-    'peliculas': MediaLanguage.spanish,
-    'películas': MediaLanguage.spanish,
-    'infantil': MediaLanguage.spanish,
-    'telediario': MediaLanguage.spanish,
-    'canal': MediaLanguage.spanish,
-    'news': MediaLanguage.english,
-    'sports': MediaLanguage.english,
-    'movies': MediaLanguage.english,
-    'kids': MediaLanguage.english,
-    'nouvelles': MediaLanguage.french,
-    'journal': MediaLanguage.french,
-    'chaine': MediaLanguage.french,
-    'chaîne': MediaLanguage.french,
-    'cinema': MediaLanguage.french,
-    'notícias': MediaLanguage.portuguese,
-    'desporto': MediaLanguage.portuguese,
-    'filmes': MediaLanguage.portuguese,
-    'criancas': MediaLanguage.portuguese,
-    'crianças': MediaLanguage.portuguese,
-    'notizie': MediaLanguage.italian,
-    'sportivo': MediaLanguage.italian,
-    'bambini': MediaLanguage.italian,
-    'nachrichten': MediaLanguage.german,
-    'kinder': MediaLanguage.german,
-    'sender': MediaLanguage.german,
-  };
+  static const Map<String, MediaLanguage> _stopWords = kStopWords;
 
   /// Explicit tag delimiters: `|ES|`, `[ES]`, `(ES)`, `ES:` at the start.
   static final RegExp _bracketTag = RegExp(
