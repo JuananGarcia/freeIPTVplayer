@@ -51,7 +51,7 @@ one.
 
 | Platform | Minimum | Notes |
 |---|---|---|
-| iOS | 13.0 | Route name read from the audio session |
+| iOS | 14.0 | Route name read from the audio session |
 | macOS | 10.15 | AppKit exposes no route name; reports `AirPlay` |
 
 ## Licence

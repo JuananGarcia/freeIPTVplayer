@@ -110,6 +110,15 @@ binarios para tu sistema.
   - **macOS / iOS** → Xcode 16 o superior.
   - **Android** → Android Studio o el SDK de Android por su cuenta.
 
+Versiones mínimas de sistema en el dispositivo:
+
+| Plataforma | Mínimo |
+|---|---|
+| macOS | 10.15 Catalina |
+| iOS / iPadOS | 14.0 |
+| Android | el `minSdk` que fije Flutter (API 21+) |
+| Windows | 10 |
+
 Comprueba que tienes todo con:
 
 ```bash
