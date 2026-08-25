@@ -38,9 +38,9 @@ class FocusRing extends StatelessWidget {
         width: strong ? 2.5 : 1.5,
       ),
       boxShadow: visible && strong
-          ? const [
+          ? [
               BoxShadow(
-                color: Color(0x66FFB800),
+                color: AppColors.amberLight.withValues(alpha: 0.4),
                 blurRadius: 18,
                 spreadRadius: 1,
               ),
