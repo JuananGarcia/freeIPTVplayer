@@ -4,6 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/artwork.dart';
+import '../../core/widgets/focusable.dart';
+import '../../core/widgets/focus_ring.dart';
 import '../../core/widgets/hover_scale.dart';
 import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/app_buttons.dart';
@@ -70,8 +72,6 @@ class PosterCard extends StatefulWidget {
 }
 
 class _PosterCardState extends State<PosterCard> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) {
     // The design's posters are 186 × 262 — a 1:1.41 ratio.
@@ -80,18 +80,16 @@ class _PosterCardState extends State<PosterCard> {
 
     return SizedBox(
       width: widget.width,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedSlide(
-            offset: Offset(0, _hovered ? -0.05 : 0),
+      child: Focusable(
+        onTap: widget.onTap,
+        builder: (context, state) {
+          final active = state.active;
+          return AnimatedSlide(
+            offset: Offset(0, active ? -0.05 : 0),
             duration: AppMotion.slow,
             curve: AppMotion.spatial,
             child: AnimatedScale(
-              scale: _hovered ? 1.045 : 1.0,
+              scale: active ? 1.045 : 1.0,
               duration: AppMotion.slow,
               curve: AppMotion.spatial,
               child: Column(
@@ -104,11 +102,11 @@ class _PosterCardState extends State<PosterCard> {
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.all(AppRadius.card),
                       border: Border.all(
-                        color: _hovered
+                        color: active
                             ? Colors.white.withValues(alpha: 0.16)
                             : AppColors.borderSubtle,
                       ),
-                      boxShadow: _hovered
+                      boxShadow: active
                           ? [
                               BoxShadow(
                                 color: glow.withValues(alpha: 0.6),
@@ -140,7 +138,7 @@ class _PosterCardState extends State<PosterCard> {
                           right: 0,
                           bottom: 0,
                           child: AnimatedOpacity(
-                            opacity: _hovered ? 1 : 0,
+                            opacity: active ? 1 : 0,
                             duration: AppMotion.fast,
                             child: Container(
                               padding: const EdgeInsets.all(12),
@@ -154,11 +152,13 @@ class _PosterCardState extends State<PosterCard> {
                                   ],
                                 ),
                               ),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: AmberPlayChip(
-                                  onPressed: widget.onTap,
-                                  size: 30,
+                              child: ExcludeFocus(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: AmberPlayChip(
+                                    onPressed: widget.onTap,
+                                    size: 30,
+                                  ),
                                 ),
                               ),
                             ),
@@ -192,8 +192,8 @@ class _PosterCardState extends State<PosterCard> {
                 ],
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -252,6 +252,9 @@ class LeadCard extends StatefulWidget {
 
 class _LeadCardState extends State<LeadCard> {
   bool _hovered = false;
+  bool _focused = false;
+
+  bool get _active => _hovered || _focused;
 
   @override
   Widget build(BuildContext context) {
@@ -259,112 +262,129 @@ class _LeadCardState extends State<LeadCard> {
 
     return SizedBox(
       width: widget.width,
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: AnimatedSlide(
-          offset: Offset(0, _hovered ? -0.03 : 0),
-          duration: AppMotion.slow,
-          curve: AppMotion.spatial,
-          child: AnimatedContainer(
+      // The card has two actions: the buttons stay the focus stops and this
+      // wrapper only reflects that focus is somewhere inside it. It must be
+      // an observe-only `Focus`, not `FocusableActionDetector` — that
+      // primitive is ALWAYS a focus stop of its own (its `canRequestFocus`
+      // is not settable by the caller, and is unconditionally true in
+      // directional navigation mode, the one a TV runs in), which would make
+      // the D-pad stop here as well as on each button.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        // Invoked with focusNode.hasFocus, which is true when focus is on
+        // this node OR any descendant (focus_scope.dart:686) — exactly the
+        // semantics wanted here.
+        onFocusChange: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: AnimatedSlide(
+            offset: Offset(0, _active ? -0.03 : 0),
             duration: AppMotion.slow,
             curve: AppMotion.spatial,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(AppRadius.panelSmall),
-              border: Border.all(
-                color: _hovered
-                    ? Colors.white.withValues(alpha: 0.16)
-                    : AppColors.borderStrong,
+            child: AnimatedContainer(
+              duration: AppMotion.slow,
+              curve: AppMotion.spatial,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.all(AppRadius.panelSmall),
+                border: Border.all(
+                  color: _active
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : AppColors.borderStrong,
+                ),
+                boxShadow: _active
+                    ? [
+                        BoxShadow(
+                          color: glow.withValues(alpha: 0.65),
+                          blurRadius: 90,
+                          offset: const Offset(0, 40),
+                        ),
+                      ]
+                    : null,
               ),
-              boxShadow: _hovered
-                  ? [
-                      BoxShadow(
-                        color: glow.withValues(alpha: 0.65),
-                        blurRadius: 90,
-                        offset: const Offset(0, 40),
-                      ),
-                    ]
-                  : null,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SizedBox(
-              height: LeadCard.height,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Artwork(
-                    url: widget.artworkUrl,
-                    seed: widget.title,
-                    decodeWidth: widget.width.round(),
-                    placeholderLabel: '[ key art 2:1 ]',
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          AppColors.canvas.withValues(alpha: 0.94),
-                          AppColors.canvas.withValues(alpha: 0.2),
-                        ],
-                        stops: const [0.08, 0.62],
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox(
+                height: LeadCard.height,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Artwork(
+                      url: widget.artworkUrl,
+                      seed: widget.title,
+                      decodeWidth: widget.width.round(),
+                      placeholderLabel: '[ key art 2:1 ]',
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            AppColors.canvas.withValues(alpha: 0.94),
+                            AppColors.canvas.withValues(alpha: 0.2),
+                          ],
+                          stops: const [0.08, 0.62],
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          widget.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.display(
-                            size: 30,
-                            letterSpacingEm: -0.03,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        MonoLabel(
-                          widget.meta,
-                          size: 10,
-                          letterSpacingEm: 0.14,
-                          color: Colors.white.withValues(alpha: 0.5),
-                        ),
-                        if (widget.synopsis != null &&
-                            widget.synopsis!.isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
                           Text(
-                            widget.synopsis!,
-                            maxLines: 3,
+                            widget.title,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppType.body(
-                              size: 13.5,
-                              color: AppColors.foregroundMuted,
+                            style: AppType.display(
+                              size: 30,
+                              letterSpacingEm: -0.03,
                             ),
                           ),
-                        ],
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            AmberButton(
-                              label: 'Reproducir',
-                              compact: true,
-                              onPressed: widget.onPlay,
-                            ),
-                            const SizedBox(width: 10),
-                            GhostButton(
-                              label: 'Detalles',
-                              onPressed: widget.onDetails,
+                          const SizedBox(height: 10),
+                          MonoLabel(
+                            widget.meta,
+                            size: 10,
+                            letterSpacingEm: 0.14,
+                            color: Colors.white.withValues(alpha: 0.5),
+                          ),
+                          if (widget.synopsis != null &&
+                              widget.synopsis!.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              widget.synopsis!,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.body(
+                                size: 13.5,
+                                color: AppColors.foregroundMuted,
+                              ),
                             ),
                           ],
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              AmberButton(
+                                label: 'Reproducir',
+                                compact: true,
+                                onPressed: widget.onPlay,
+                              ),
+                              const SizedBox(width: 10),
+                              GhostButton(
+                                label: 'Detalles',
+                                onPressed: widget.onDetails,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -474,10 +494,23 @@ class ResumeCard extends StatelessWidget {
       ),
     );
 
-    return GestureDetector(
-      onTap: onTap,
-      child: spatial ? SpatialCard(child: card) : card,
-    );
+    // The observe-only wrapper goes OUTSIDE the focus stop, not inside it.
+    // `hasFocus` is `hasPrimaryFocus || primaryFocus.ancestors
+    // .contains(this)` (focus_manager.dart:766-767), so a node only sees the
+    // focus of its DESCENDANTS. With `Focusable` on the outside, `SpatialCard`'s
+    // observing node would sit below the one holding focus, and the card
+    // would never straighten out with the remote.
+    return spatial
+        ? SpatialCard(
+            child: Focusable(
+              onTap: onTap,
+              builder: (context, state) => card,
+            ),
+          )
+        : Focusable(
+            onTap: onTap,
+            builder: (context, state) => card,
+          );
   }
 }
 
@@ -492,19 +525,23 @@ class _RemoveButton extends StatelessWidget {
     child: Semantics(
       button: true,
       label: 'Quitar de Continuar viendo',
-      child: GestureDetector(
+      child: Focusable(
         onTap: onTap,
-        child: Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: AppColors.canvas.withValues(alpha: 0.6),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.close_rounded,
-            size: 14,
-            color: Colors.white.withValues(alpha: 0.7),
+        builder: (context, state) => FocusRing(
+          visible: state.focused,
+          radius: AppRadius.pill,
+          child: Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: AppColors.canvas.withValues(alpha: 0.6),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: Colors.white.withValues(alpha: state.active ? 1 : 0.7),
+            ),
           ),
         ),
       ),
