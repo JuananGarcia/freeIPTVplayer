@@ -8,6 +8,7 @@ import '../../../core/widgets/app_buttons.dart';
 import '../../../domain/entities/channel_entity.dart';
 import '../../../domain/entities/playable_media.dart';
 import '../../../domain/repositories/channel_repository.dart';
+import '../../providers/platform_providers.dart';
 import '../../providers/playlist_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/vod_providers.dart';
@@ -54,6 +55,7 @@ class FavoritesScreen extends ConsumerWidget {
 
     final isEmpty = channels.isEmpty && movies.isEmpty && series.isEmpty;
     final posterWidth = compact ? 130.0 : 186.0;
+    final tvMode = ref.watch(deviceClassProvider).isTv;
 
     return CustomScrollView(
       slivers: [
@@ -91,6 +93,7 @@ class FavoritesScreen extends ConsumerWidget {
               height: PosterCard.heightFor(context, posterWidth) + 28,
               padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 10),
               gap: compact ? 14 : 20,
+              tvMode: tvMode,
               itemCount: movies.length,
               itemBuilder: (context, index) => PosterCard.movie(
                 movies[index],
@@ -117,6 +120,7 @@ class FavoritesScreen extends ConsumerWidget {
               height: PosterCard.heightFor(context, posterWidth) + 28,
               padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 10),
               gap: compact ? 14 : 20,
+              tvMode: tvMode,
               itemCount: series.length,
               itemBuilder: (context, index) => PosterCard.series(
                 series[index],

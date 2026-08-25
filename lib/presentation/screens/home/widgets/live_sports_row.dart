@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../domain/entities/playable_media.dart';
 import '../../../providers/live_sports_providers.dart';
+import '../../../providers/platform_providers.dart';
 import '../../../widgets/carousel_row.dart';
 import '../home_view_model.dart';
 
@@ -51,6 +52,7 @@ class LiveSportsRow extends ConsumerWidget {
           height: cardWidth * 0.44 + 74,
           padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 10),
           gap: compact ? 14 : 18,
+          tvMode: ref.watch(deviceClassProvider).isTv,
           itemCount: events.length,
           itemBuilder: (context, index) => _EventCard(
             event: events[index],

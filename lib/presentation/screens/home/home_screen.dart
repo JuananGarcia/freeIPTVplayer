@@ -7,6 +7,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../domain/entities/playable_media.dart';
 import '../../../domain/entities/progress_entity.dart';
+import '../../providers/platform_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/vod_providers.dart';
 import '../../shell/app_top_bar.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends ConsumerWidget {
     final data = ref.watch(homeViewModelProvider);
     final gutter = gutterFor(mode);
     final compact = mode.isCompact;
+    final tvMode = ref.watch(deviceClassProvider).isTv;
 
     if (data.isLoading) {
       return const Center(
@@ -69,6 +71,7 @@ class HomeScreen extends ConsumerWidget {
               height: compact ? 190 : 250,
               padding: EdgeInsets.fromLTRB(gutter, 22, gutter, 12),
               gap: compact ? 22 : 34,
+              tvMode: tvMode,
               itemCount: data.continueWatching.length,
               itemBuilder: (context, index) {
                 final progress = data.continueWatching[index];
@@ -228,6 +231,7 @@ class _RecommendationRow extends ConsumerWidget {
       height: PosterCard.heightFor(context, posterWidth) + 28,
       padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 10),
       gap: compact ? 14 : 20,
+      tvMode: ref.watch(deviceClassProvider).isTv,
       itemCount: row.movies.length + row.series.length,
       itemBuilder: (context, index) {
         if (index < row.movies.length) {

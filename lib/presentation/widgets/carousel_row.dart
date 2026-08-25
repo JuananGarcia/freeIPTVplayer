@@ -14,6 +14,7 @@ class CarouselRow extends StatelessWidget {
     required this.itemBuilder,
     this.padding = EdgeInsets.zero,
     this.gap = 20,
+    this.tvMode = false,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class CarouselRow extends StatelessWidget {
   final EdgeInsets padding;
   final double gap;
 
+  /// Keeps offscreen cards alive so a D-pad can reach them.
+  final bool tvMode;
+
   @override
   Widget build(BuildContext context) {
     if (itemCount == 0) return const SizedBox.shrink();
@@ -31,13 +35,32 @@ class CarouselRow extends StatelessWidget {
       height: height,
       child: ScrollConfiguration(
         behavior: const _DragScrollBehavior(),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: padding,
-          clipBehavior: Clip.none,
-          itemCount: itemCount,
-          separatorBuilder: (context, _) => SizedBox(width: gap),
-          itemBuilder: itemBuilder,
+        child: FocusTraversalGroup(
+          // NOTE: this group does NOT confine D-pad movement. `inDirection`
+          // takes its candidates from `currentNode.nearestScope!
+          // .traversalDescendants` (focus_traversal.dart:1323) — the nearest
+          // FocusScope, not the nearest FocusTraversalGroup. Directional
+          // traversal is purely geometric across the scope, and geometry
+          // already does the right thing: right lands on the next card in the
+          // row, down on the row below. The group earns its place for
+          // `next`/`previous` (Tab) ordering, which IS group-aware.
+          policy: ReadingOrderTraversalPolicy(),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: padding,
+            clipBehavior: Clip.none,
+            // Focus cannot reach a child a lazy list has never built. Extra
+            // screens of cards are kept alive on television so a D-pad press
+            // always has somewhere to land.
+            //
+            // If this becomes the bottleneck with very long rows, the fix is
+            // for this widget to track its own focused index and drive the
+            // ScrollController — see the plan's risk note.
+            cacheExtent: tvMode ? 3000 : null,
+            itemCount: itemCount,
+            separatorBuilder: (context, _) => SizedBox(width: gap),
+            itemBuilder: itemBuilder,
+          ),
         ),
       ),
     );

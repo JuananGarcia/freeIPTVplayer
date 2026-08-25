@@ -12,6 +12,7 @@ import 'package:free_iptv_player/presentation/providers/platform_providers.dart'
 import 'package:free_iptv_player/presentation/providers/repository_providers.dart';
 import 'package:free_iptv_player/presentation/shell/app_rail.dart';
 import 'package:free_iptv_player/presentation/shell/app_shell.dart';
+import 'package:free_iptv_player/presentation/widgets/carousel_row.dart';
 import 'package:free_iptv_player/presentation/widgets/media_cards.dart';
 
 const _playlist = '''
@@ -175,5 +176,54 @@ void main() {
     await tester.pump();
 
     expect(taps, ['Dos']);
+  });
+
+  testWidgets('focus reaches cards beyond the visible viewport', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(600, 400)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final taps = <int>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CarouselRow(
+            tvMode: true,
+            height: 300,
+            itemCount: 20,
+            gap: 300,
+            itemBuilder: (context, index) => PosterCard(
+              title: 'Item $index',
+              meta: '2024',
+              artworkUrl: null,
+              width: 120,
+              onTap: () => taps.add(index),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // A wide gap (stride 420 px) exceeds ListView's default 250 px cache
+    // extent. Flutter's default directional-traversal callback already calls
+    // `Scrollable.ensureVisible` after every focus move, which self-sustains
+    // a single-step D-pad walk as long as the next card's stride fits inside
+    // the cache margin — but once the stride is wider than that margin, the
+    // next card is never built and focus dies at the edge of the built
+    // range. Ten presses walk well past where that happens.
+    for (var i = 0; i < 10; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+
+    expect(taps, isNotEmpty);
+    expect(taps.single, greaterThan(4), reason: 'focus walked past the fold');
   });
 }

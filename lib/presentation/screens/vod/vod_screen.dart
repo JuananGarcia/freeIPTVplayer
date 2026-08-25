@@ -11,6 +11,7 @@ import '../../../domain/entities/movie_entity.dart';
 import '../../../domain/entities/playable_media.dart';
 import '../../../domain/entities/series_entity.dart';
 import '../../../domain/repositories/vod_repository.dart';
+import '../../providers/platform_providers.dart';
 import '../../providers/vod_providers.dart';
 import '../../widgets/carousel_row.dart';
 import '../../widgets/media_cards.dart';
@@ -142,6 +143,7 @@ class _VodRowSection extends ConsumerWidget {
                 _rowVerticalPadding,
             padding: EdgeInsets.fromLTRB(gutter, 14, gutter, 12),
             gap: compact ? 14 : 20,
+            tvMode: ref.watch(deviceClassProvider).isTv,
             itemCount: (hasLead ? 1 : 0) + posters.length,
             itemBuilder: (context, index) {
               if (hasLead && index == 0) {
