@@ -5,12 +5,19 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/artwork.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../../../../domain/entities/channel_entity.dart';
 
 /// One row of the channel table.
 ///
 /// The design's hover behaviour is specific: the whole row tints, and the
 /// amber play chip fades in while sliding 6 px left into place.
+///
+/// The row has two actions — play and favourite — so per the multi-action
+/// rule (matching `LeadCard`, Task 7) the row itself is not a focus stop:
+/// only `AmberPlayChip` and `_FavoriteToggle` are. The row's own `Focus` here
+/// is observe-only, purely to drive the hover/focus tint.
 class ChannelListRow extends StatefulWidget {
   const ChannelListRow({
     required this.channel,
@@ -33,18 +40,30 @@ class ChannelListRow extends StatefulWidget {
 
 class _ChannelListRowState extends State<ChannelListRow> {
   bool _hovered = false;
+  bool _focused = false;
+
+  /// Hover and focus produce the same tint: a remote control has no
+  /// pointer, and this also means the row lights up when the D-pad lands on
+  /// either of its two real focus stops (the play chip or the favourite
+  /// toggle), since `Focus.onFocusChange` fires for focus anywhere in the
+  /// subtree, not just this node.
+  bool get _active => _hovered || _focused;
 
   @override
   Widget build(BuildContext context) {
     final channel = widget.channel;
-    final showAction = widget.compact || _hovered;
+    final showAction = widget.compact || _active;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onPlay,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: EdgeInsets.symmetric(
@@ -52,7 +71,7 @@ class _ChannelListRowState extends State<ChannelListRow> {
             vertical: 11,
           ),
           decoration: BoxDecoration(
-            color: _hovered
+            color: _active
                 ? Colors.white.withValues(alpha: 0.055)
                 : Colors.transparent,
             border: Border(
@@ -174,15 +193,16 @@ class _FavoriteToggle extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedOpacity(
     opacity: visible ? 1 : 0,
     duration: const Duration(milliseconds: 200),
-    child: Semantics(
-      button: true,
-      label: isFavorite ? 'Quitar de Mi lista' : 'Añadir a Mi lista',
-      child: Tooltip(
-        message: isFavorite ? 'Quitar de Mi lista' : 'Añadir a Mi lista',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: onTap,
+    child: Tooltip(
+      message: isFavorite ? 'Quitar de Mi lista' : 'Añadir a Mi lista',
+      child: Focusable(
+        onTap: onTap,
+        builder: (context, state) => Semantics(
+          button: true,
+          label: isFavorite ? 'Quitar de Mi lista' : 'Añadir a Mi lista',
+          child: FocusRing(
+            visible: state.focused,
+            radius: AppRadius.control,
             child: SizedBox(
               width: 30,
               height: 30,

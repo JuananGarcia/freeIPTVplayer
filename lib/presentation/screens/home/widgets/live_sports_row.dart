@@ -5,19 +5,24 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../../../../domain/entities/playable_media.dart';
 import '../../../providers/live_sports_providers.dart';
 import '../../../providers/platform_providers.dart';
 import '../../../widgets/carousel_row.dart';
 import '../home_view_model.dart';
 
+/// `FocusRing`'s non-strong border width (1.5) on both sides: a
+/// `BoxDecoration`'s `padding` getter returns `border.dimensions`, so
+/// `Container`/`AnimatedContainer` treat a border as real outward padding,
+/// not paint-only decoration. Anything sized to an exact external budget
+/// (like `_EventCard`'s image area, below) has to give this back.
+const _focusRingInset = 3.0;
+
 /// "Deportes en directo" — the ranked live sports channels, one tap from air.
 class LiveSportsRow extends ConsumerWidget {
-  const LiveSportsRow({
-    required this.gutter,
-    required this.compact,
-    super.key,
-  });
+  const LiveSportsRow({required this.gutter, required this.compact, super.key});
 
   final double gutter;
   final bool compact;
@@ -66,7 +71,11 @@ class LiveSportsRow extends ConsumerWidget {
   }
 }
 
-class _EventCard extends StatefulWidget {
+/// A single sports event card — the whole card is one focus stop (playing
+/// the event); the `AmberPlayChip` inside is a decorative echo of that same
+/// action, so it is excluded from focus traversal (matching `PosterCard`'s
+/// treatment of the same pattern in `media_cards.dart`).
+class _EventCard extends StatelessWidget {
   const _EventCard({
     required this.event,
     required this.width,
@@ -78,43 +87,43 @@ class _EventCard extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_EventCard> createState() => _EventCardState();
-}
-
-class _EventCardState extends State<_EventCard> {
-  bool _hovered = false;
-
-  @override
   Widget build(BuildContext context) {
-    final channel = widget.event.channel;
+    final channel = event.channel;
 
     return SizedBox(
-      width: widget.width,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedSlide(
-            offset: Offset(0, _hovered ? -0.04 : 0),
-            duration: AppMotion.slow,
-            curve: AppMotion.spatial,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedContainer(
+      width: width,
+      child: Focusable(
+        onTap: onTap,
+        builder: (context, state) => AnimatedSlide(
+          offset: Offset(0, state.active ? -0.04 : 0),
+          duration: AppMotion.slow,
+          curve: AppMotion.spatial,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FocusRing(
+                visible: state.focused,
+                radius: AppRadius.card,
+                // `height - _focusRingInset`: `BoxDecoration.padding`
+                // returns `border.dimensions`, so `FocusRing`'s own
+                // `Container` really does add its (non-strong, 1.5 px)
+                // border as outward padding around its child rather than
+                // just painting over it. `CarouselRow` gives this card a
+                // fixed slot (`cardWidth * 0.44 + 74`, computed in the
+                // parent), so without this the ring's 3 px pushes the
+                // column 3 px past that budget every time.
+                child: AnimatedContainer(
                   duration: AppMotion.slow,
-                  height: widget.width * 0.44,
+                  height: width * 0.44 - _focusRingInset,
                   decoration: BoxDecoration(
                     borderRadius: const BorderRadius.all(AppRadius.card),
                     border: Border.all(
-                      color: _hovered
+                      color: state.active
                           ? AppColors.amberDeep.withValues(alpha: 0.5)
                           : AppColors.borderSubtle,
                     ),
-                    boxShadow: _hovered
+                    boxShadow: state.active
                         ? [
                             BoxShadow(
                               color: AppColors.amberGlow(0.35),
@@ -142,7 +151,7 @@ class _EventCardState extends State<_EventCard> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppColors.tintFor(widget.event.competition),
+                              AppColors.tintFor(event.competition),
                               AppColors.canvasTint,
                             ],
                           ),
@@ -160,11 +169,7 @@ class _EventCardState extends State<_EventCard> {
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 12,
-                        top: 12,
-                        child: LiveBadge(),
-                      ),
+                      Positioned(left: 12, top: 12, child: LiveBadge()),
                       Positioned(
                         right: 12,
                         top: 12,
@@ -185,7 +190,7 @@ class _EventCardState extends State<_EventCard> {
                           children: [
                             Expanded(
                               child: Text(
-                                widget.event.competition,
+                                event.competition,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppType.display(
@@ -196,11 +201,16 @@ class _EventCardState extends State<_EventCard> {
                               ),
                             ),
                             AnimatedOpacity(
-                              opacity: _hovered ? 1 : 0.75,
+                              opacity: state.active ? 1 : 0.75,
                               duration: AppMotion.fast,
-                              child: AmberPlayChip(
-                                size: 30,
-                                onPressed: widget.onTap,
+                              // Decorative echo of the card's own action —
+                              // the card itself is already the focus stop,
+                              // so this must not become a second one.
+                              child: ExcludeFocus(
+                                child: AmberPlayChip(
+                                  size: 30,
+                                  onPressed: onTap,
+                                ),
                               ),
                             ),
                           ],
@@ -209,30 +219,30 @@ class _EventCardState extends State<_EventCard> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  channel.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body(
-                    size: 14,
-                    weight: FontWeight.w500,
-                    height: 1.2,
-                  ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                channel.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.body(
+                  size: 14,
+                  weight: FontWeight.w500,
+                  height: 1.2,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  channel.rawGroupTitle ?? channel.category.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body(
-                    size: 12,
-                    height: 1.2,
-                    color: AppColors.foregroundFaint,
-                  ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                channel.rawGroupTitle ?? channel.category.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.body(
+                  size: 12,
+                  height: 1.2,
+                  color: AppColors.foregroundFaint,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -276,9 +286,7 @@ class _PulseDotState extends State<_PulseDot>
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.amberDeep,
-        boxShadow: [
-          BoxShadow(color: AppColors.amberGlow(0.9), blurRadius: 12),
-        ],
+        boxShadow: [BoxShadow(color: AppColors.amberGlow(0.9), blurRadius: 12)],
       ),
     ),
   );

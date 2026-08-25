@@ -6,6 +6,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/glass_surface.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../../../../domain/entities/cast_device.dart';
 import '../../../providers/cast_providers.dart';
 import '../../../providers/player_providers.dart';
@@ -23,13 +25,14 @@ class CastButton extends ConsumerWidget {
 
     return Tooltip(
       message: casting ? 'Reproduciendo en la TV' : 'Enviar a la TV',
-      child: Semantics(
-        button: true,
-        label: 'Enviar a la televisión',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () => showCastSheet(context, ref),
+      child: Focusable(
+        onTap: () => showCastSheet(context, ref),
+        builder: (context, state) => Semantics(
+          button: true,
+          label: 'Enviar a la televisión',
+          child: FocusRing(
+            visible: state.focused,
+            radius: Radius.circular(size * 0.32),
             child: AnimatedContainer(
               duration: AppMotion.fast,
               width: size,
@@ -46,9 +49,7 @@ class CastButton extends ConsumerWidget {
                 ),
               ),
               child: Icon(
-                casting
-                    ? Icons.cast_connected_rounded
-                    : Icons.cast_rounded,
+                casting ? Icons.cast_connected_rounded : Icons.cast_rounded,
                 size: compact ? 17 : 18,
                 color: casting
                     ? AppColors.cyanBright
@@ -77,6 +78,9 @@ void showCastSheet(BuildContext context, WidgetRef ref) {
 }
 
 /// Device picker and, once connected, the remote's own transport controls.
+/// Shown via `showModalBottomSheet` (see [showCastSheet]), which — like any
+/// `ModalRoute` — installs its own `FocusScope`, so no explicit one is
+/// needed here to keep the D-pad from escaping to the player behind it.
 class CastSheet extends ConsumerWidget {
   const CastSheet({super.key});
 
@@ -134,6 +138,9 @@ class CastSheet extends ConsumerWidget {
                       icon: const Icon(Icons.close_rounded),
                       color: Colors.white.withValues(alpha: 0.5),
                       tooltip: 'Cerrar',
+                      // First control in the sheet, so the D-pad has
+                      // somewhere deterministic to land the moment it opens.
+                      autofocus: true,
                     ),
                   ],
                 ),
@@ -170,9 +177,8 @@ class CastSheet extends ConsumerWidget {
                       icon: Icons.refresh_rounded,
                       onPressed: scanning
                           ? null
-                          : () => ref
-                                .read(castScanningProvider.notifier)
-                                .scan(),
+                          : () =>
+                                ref.read(castScanningProvider.notifier).scan(),
                     ),
                     const Spacer(),
                     if (session != null && session.isActive)
@@ -180,9 +186,7 @@ class CastSheet extends ConsumerWidget {
                         label: 'Desconectar',
                         icon: Icons.stop_rounded,
                         onPressed: () async {
-                          await ref
-                              .read(castRepositoryProvider)
-                              .disconnect();
+                          await ref.read(castRepositoryProvider).disconnect();
                           if (context.mounted) Navigator.of(context).pop();
                         },
                       ),
@@ -223,10 +227,7 @@ class CastSheet extends ConsumerWidget {
       );
     } catch (error) {
       messenger?.showSnackBar(
-        SnackBar(
-          content: Text('$error'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text('$error'), behavior: SnackBarBehavior.floating),
       );
     }
   }
@@ -280,10 +281,7 @@ class _ActiveSession extends ConsumerWidget {
               session.title!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppType.body(
-                size: 13,
-                color: AppColors.foregroundMuted,
-              ),
+              style: AppType.body(size: 13, color: AppColors.foregroundMuted),
             ),
           ],
           if (session.errorMessage != null) ...[
@@ -342,7 +340,7 @@ class _ActiveSession extends ConsumerWidget {
   }
 }
 
-class _DeviceTile extends StatelessWidget {
+class _DeviceTile extends StatefulWidget {
   const _DeviceTile({
     required this.device,
     required this.connected,
@@ -354,67 +352,95 @@ class _DeviceTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: Colors.white.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: connected ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
-            children: [
-              Icon(
-                Icons.tv_rounded,
-                size: 20,
-                color: connected
-                    ? AppColors.cyanBright
-                    : Colors.white.withValues(alpha: 0.55),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+  State<_DeviceTile> createState() => _DeviceTileState();
+}
+
+class _DeviceTileState extends State<_DeviceTile> {
+  // Already a focus stop via `InkWell` below — this only observes it to
+  // drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final device = widget.device;
+    final connected = widget.connected;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        child: FocusRing(
+          visible: _focused,
+          radius: AppRadius.control,
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: connected ? null : widget.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      device.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body(
-                        size: 14.5,
-                        weight: FontWeight.w500,
-                        height: 1.25,
+                    Icon(
+                      Icons.tv_rounded,
+                      size: 20,
+                      color: connected
+                          ? AppColors.cyanBright
+                          : Colors.white.withValues(alpha: 0.55),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            device.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.body(
+                              size: 14.5,
+                              weight: FontWeight.w500,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            device.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.mono(
+                              size: 9.5,
+                              letterSpacingEm: 0.1,
+                              color: Colors.white.withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      device.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.mono(
-                        size: 9.5,
-                        letterSpacingEm: 0.1,
-                        color: Colors.white.withValues(alpha: 0.4),
+                    if (connected)
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: AppColors.cyanBright,
                       ),
-                    ),
                   ],
                 ),
               ),
-              if (connected)
-                const Icon(
-                  Icons.check_rounded,
-                  size: 18,
-                  color: AppColors.cyanBright,
-                ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EmptyState extends StatelessWidget {

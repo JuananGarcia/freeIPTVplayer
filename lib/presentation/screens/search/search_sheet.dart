@@ -9,6 +9,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/artwork.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/focus_ring.dart';
 import '../../../domain/entities/channel_entity.dart';
 import '../../../domain/entities/movie_entity.dart';
 import '../../../domain/entities/playable_media.dart';
@@ -30,20 +31,21 @@ Future<void> showSearchSheet(BuildContext context) => showDialog<void>(
 /// The debounced query driving all three result lists.
 final searchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
-final _searchChannelsProvider =
-    StreamProvider.autoDispose<List<ChannelEntity>>((ref) {
-      final query = ref.watch(searchQueryProvider);
-      if (query.trim().length < 2) return Stream.value(const []);
-      return ref
-          .watch(channelRepositoryProvider)
-          .watchChannels(
-            ChannelQuery(
-              playlistId: ref.watch(activePlaylistIdProvider),
-              search: query,
-            ),
-          )
-          .map((channels) => channels.take(20).toList());
-    });
+final _searchChannelsProvider = StreamProvider.autoDispose<List<ChannelEntity>>(
+  (ref) {
+    final query = ref.watch(searchQueryProvider);
+    if (query.trim().length < 2) return Stream.value(const []);
+    return ref
+        .watch(channelRepositoryProvider)
+        .watchChannels(
+          ChannelQuery(
+            playlistId: ref.watch(activePlaylistIdProvider),
+            search: query,
+          ),
+        )
+        .map((channels) => channels.take(20).toList());
+  },
+);
 
 final _searchMoviesProvider = StreamProvider.autoDispose<List<MovieEntity>>((
   ref,
@@ -74,6 +76,12 @@ final _searchSeriesProvider = StreamProvider.autoDispose<List<SeriesEntity>>((
 });
 
 /// Search across channels, films and series at once.
+///
+/// Shown via `showDialog` (see [showSearchSheet]), which — like any
+/// `ModalRoute` — installs its own `FocusScope`, so no explicit one is
+/// needed here to keep the D-pad from escaping to the shell behind it. The
+/// query `TextField` below is already focusable and already carries
+/// `autofocus: true`.
 class SearchSheet extends ConsumerStatefulWidget {
   const SearchSheet({super.key});
 
@@ -186,9 +194,7 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                                 trailing: channel.quality.label,
                                 onTap: () {
                                   Navigator.of(context).pop();
-                                  ref.play(
-                                    PlayableMedia.fromChannel(channel),
-                                  );
+                                  ref.play(PlayableMedia.fromChannel(channel));
                                 },
                               ),
                           ],
@@ -241,7 +247,7 @@ class _GroupLabel extends StatelessWidget {
   );
 }
 
-class _ResultRow extends StatelessWidget {
+class _ResultRow extends StatefulWidget {
   const _ResultRow({
     required this.title,
     required this.subtitle,
@@ -257,73 +263,100 @@ class _ResultRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Artwork(
-                  url: artworkUrl,
-                  seed: title,
-                  decodeWidth: 38,
-                  gradientOverlay: false,
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+  State<_ResultRow> createState() => _ResultRowState();
+}
+
+class _ResultRowState extends State<_ResultRow> {
+  // Already a focus stop via `InkWell` below — this only observes it to
+  // drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.title;
+    final subtitle = widget.subtitle;
+    final artworkUrl = widget.artworkUrl;
+    final trailing = widget.trailing;
+
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
+      child: FocusRing(
+        visible: _focused,
+        radius: AppRadius.control,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(
-                      size: 14.5,
-                      weight: FontWeight.w500,
-                      height: 1.25,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: Artwork(
+                        url: artworkUrl,
+                        seed: title,
+                        decodeWidth: 38,
+                        gradientOverlay: false,
+                      ),
                     ),
                   ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body(
-                        size: 12,
-                        height: 1.2,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.body(
+                            size: 14.5,
+                            weight: FontWeight.w500,
+                            height: 1.25,
+                          ),
+                        ),
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.body(
+                              size: 12,
+                              height: 1.2,
+                              color: Colors.white.withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 12),
+                    MonoLabel(
+                      trailing,
+                      size: 10,
+                      color: AppColors.cyan.withValues(alpha: 0.7),
                     ),
                   ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 12),
-              MonoLabel(
-                trailing!,
-                size: 10,
-                color: AppColors.cyan.withValues(alpha: 0.7),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Hint extends StatelessWidget {

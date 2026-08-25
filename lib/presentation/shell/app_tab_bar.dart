@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/focus_ring.dart';
+import '../../core/widgets/focusable.dart';
 import '../../core/widgets/glass_surface.dart';
 import 'app_destination.dart';
 
@@ -106,41 +108,44 @@ class _Tab extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    label: destination.label,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedDefaultTextStyle(
-        duration: AppMotion.normal,
-        style: AppType.body(
-          size: 9.5,
-          weight: FontWeight.w500,
-          height: 1,
-          color: selected
-              ? AppColors.foregroundStrong
-              : Colors.white.withValues(alpha: 0.4),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: selected ? 1.0 : 0.94,
-              duration: AppMotion.normal,
-              curve: AppMotion.spatial,
-              child: Icon(
-                selected ? destination.selectedIcon : destination.icon,
-                size: 19,
-                color: selected
-                    ? AppColors.foregroundStrong
-                    : Colors.white.withValues(alpha: 0.4),
+  Widget build(BuildContext context) => Focusable(
+    onTap: onTap,
+    builder: (context, state) => Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: FocusRing(
+        visible: state.focused,
+        radius: AppRadius.navItem,
+        child: AnimatedDefaultTextStyle(
+          duration: AppMotion.normal,
+          style: AppType.body(
+            size: 9.5,
+            weight: FontWeight.w500,
+            height: 1,
+            color: selected
+                ? AppColors.foregroundStrong
+                : Colors.white.withValues(alpha: 0.4),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.0 : 0.94,
+                duration: AppMotion.normal,
+                curve: AppMotion.spatial,
+                child: Icon(
+                  selected ? destination.selectedIcon : destination.icon,
+                  size: 19,
+                  color: selected
+                      ? AppColors.foregroundStrong
+                      : Colors.white.withValues(alpha: 0.4),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(destination.label),
-          ],
+              const SizedBox(height: 4),
+              Text(destination.label),
+            ],
+          ),
         ),
       ),
     ),

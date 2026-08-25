@@ -38,6 +38,12 @@ class ProgressStripe extends StatelessWidget {
 ///
 /// Drag and tap both seek; the knob only appears when the media is seekable,
 /// so live streams show a static "en directo" track instead.
+///
+/// Deliberately left as a pure-gesture surface, not a focus stop: its
+/// `GestureDetector` is a drag control, and seeking on a television already
+/// has a dedicated D-pad path (left/right skip, wired in `player_controls`'s
+/// transport bar). Turning the scrub itself into a focus stop would give a
+/// remote a second, redundant way to do the same thing.
 class ScrubBar extends StatefulWidget {
   const ScrubBar({
     required this.fraction,
@@ -63,8 +69,7 @@ class _ScrubBarState extends State<ScrubBar> {
   double? _dragFraction;
   bool _hovered = false;
 
-  double get _shown =>
-      (_dragFraction ?? widget.fraction).clamp(0.0, 1.0);
+  double get _shown => (_dragFraction ?? widget.fraction).clamp(0.0, 1.0);
 
   void _update(Offset localPosition, double width) {
     if (!widget.enabled || width <= 0) return;
@@ -79,9 +84,7 @@ class _ScrubBarState extends State<ScrubBar> {
       final knobSize = widget.height * 1.8;
 
       return MouseRegion(
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : MouseCursor.defer,
+        cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
@@ -182,6 +185,10 @@ class _ScrubBarState extends State<ScrubBar> {
 }
 
 /// The player's compact volume slider.
+///
+/// Also left as pure gesture: volume already has a D-pad path (up/down, per
+/// the "Atajos de teclado" panel in Ajustes), so this drag surface does not
+/// need to double as a focus stop.
 class VolumeSlider extends StatelessWidget {
   const VolumeSlider({
     required this.volume,

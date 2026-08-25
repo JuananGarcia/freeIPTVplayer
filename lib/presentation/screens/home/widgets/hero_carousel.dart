@@ -8,6 +8,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/artwork.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../home_view_model.dart';
 
 /// The home hero: a full-bleed artwork panel with a left-weighted scrim,
@@ -271,10 +273,7 @@ class _WideContent extends StatelessWidget {
                 slide.description,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: AppType.body(
-                  size: 15,
-                  color: AppColors.foregroundMuted,
-                ),
+                style: AppType.body(size: 15, color: AppColors.foregroundMuted),
               ),
               const SizedBox(height: 22),
               Row(
@@ -320,11 +319,7 @@ class _CompactContent extends StatelessWidget {
         slide.title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: AppType.display(
-          size: 30,
-          letterSpacingEm: -0.03,
-          height: 1.02,
-        ),
+        style: AppType.display(size: 30, letterSpacingEm: -0.03, height: 1.02),
       ),
       const SizedBox(height: 14),
       AmberButton(
@@ -357,14 +352,15 @@ class _Indicators extends StatelessWidget {
         for (var i = 0; i < count; i++)
           Padding(
             padding: const EdgeInsets.only(left: 7),
-            child: Semantics(
-              button: true,
-              selected: i == index,
-              label: 'Destacado ${i + 1}',
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => onSelect(i),
+            child: Focusable(
+              onTap: () => onSelect(i),
+              builder: (context, state) => Semantics(
+                button: true,
+                selected: i == index,
+                label: 'Destacado ${i + 1}',
+                child: FocusRing(
+                  visible: state.focused,
+                  radius: AppRadius.chipSmall,
                   child: AnimatedContainer(
                     duration: AppMotion.normal,
                     width: 26,

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../../../../core/widgets/glass_surface.dart';
 import '../../../providers/player_providers.dart';
 
@@ -12,7 +14,11 @@ import '../../../providers/player_providers.dart';
 /// Only offered when the stream actually carries a choice — most live IPTV
 /// channels are single-track, and a dead button is worse than no button.
 class TrackMenuButton extends ConsumerWidget {
-  const TrackMenuButton({required this.tracks, this.compact = false, super.key});
+  const TrackMenuButton({
+    required this.tracks,
+    this.compact = false,
+    super.key,
+  });
 
   final PlayerTracks tracks;
   final bool compact;
@@ -25,13 +31,14 @@ class TrackMenuButton extends ConsumerWidget {
 
     return Tooltip(
       message: 'Audio y subtítulos',
-      child: Semantics(
-        button: true,
-        label: 'Audio y subtítulos',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () => _open(context, ref),
+      child: Focusable(
+        onTap: () => _open(context, ref),
+        builder: (context, state) => Semantics(
+          button: true,
+          label: 'Audio y subtítulos',
+          child: FocusRing(
+            visible: state.focused,
+            radius: Radius.circular(size * 0.32),
             child: Container(
               width: size,
               height: size,
@@ -87,14 +94,15 @@ class TrackMenuButton extends ConsumerWidget {
   }
 }
 
+/// Shown via `showModalBottomSheet` (see `TrackMenuButton._open`), which —
+/// like any `ModalRoute` — installs its own `FocusScope`, so no explicit one
+/// is needed here to keep the D-pad from escaping to the player behind it.
 class TrackMenuSheet extends ConsumerWidget {
   const TrackMenuSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tracks = ref.watch(
-      playerControllerProvider.select((s) => s.tracks),
-    );
+    final tracks = ref.watch(playerControllerProvider.select((s) => s.tracks));
     final controller = ref.read(playerControllerProvider.notifier);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
 
@@ -135,6 +143,9 @@ class TrackMenuSheet extends ConsumerWidget {
                       icon: const Icon(Icons.close_rounded),
                       color: Colors.white.withValues(alpha: 0.5),
                       tooltip: 'Cerrar',
+                      // First control in the sheet, so the D-pad has
+                      // somewhere deterministic to land the moment it opens.
+                      autofocus: true,
                     ),
                   ],
                 ),
@@ -184,9 +195,7 @@ class TrackMenuSheet extends ConsumerWidget {
                     child: Text(
                       'Este stream solo ofrece una pista de audio y ningún '
                       'subtítulo.',
-                      style: AppType.body(
-                        color: AppColors.foregroundMuted,
-                      ),
+                      style: AppType.body(color: AppColors.foregroundMuted),
                     ),
                   ),
               ],
@@ -214,7 +223,7 @@ class _GroupLabel extends StatelessWidget {
   );
 }
 
-class _TrackTile extends StatelessWidget {
+class _TrackTile extends StatefulWidget {
   const _TrackTile({
     required this.label,
     required this.selected,
@@ -226,53 +235,81 @@ class _TrackTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: selected
-          ? AppColors.cyan.withValues(alpha: 0.10)
-          : Colors.white.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(13),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(13),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
+  State<_TrackTile> createState() => _TrackTileState();
+}
+
+class _TrackTileState extends State<_TrackTile> {
+  // Already a focus stop via `InkWell` below — this only observes it to
+  // drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.label;
+    final selected = widget.selected;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        child: FocusRing(
+          visible: _focused,
+          radius: AppRadius.control,
+          child: Material(
+            color: selected
+                ? AppColors.cyan.withValues(alpha: 0.10)
+                : Colors.white.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: selected
-                  ? AppColors.cyan.withValues(alpha: 0.4)
-                  : Colors.transparent,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body(
-                    size: 14,
-                    weight: selected ? FontWeight.w600 : FontWeight.w400,
-                    height: 1.2,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(13),
+              onTap: widget.onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
                     color: selected
-                        ? AppColors.cyanBright
-                        : AppColors.foreground,
+                        ? AppColors.cyan.withValues(alpha: 0.4)
+                        : Colors.transparent,
                   ),
                 ),
-              ),
-              if (selected)
-                const Icon(
-                  Icons.check_rounded,
-                  size: 17,
-                  color: AppColors.cyanBright,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body(
+                          size: 14,
+                          weight: selected ? FontWeight.w600 : FontWeight.w400,
+                          height: 1.2,
+                          color: selected
+                              ? AppColors.cyanBright
+                              : AppColors.foreground,
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 17,
+                        color: AppColors.cyanBright,
+                      ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

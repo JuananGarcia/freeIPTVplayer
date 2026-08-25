@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/duration_format.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/focus_ring.dart';
 import '../../../domain/entities/playlist_entity.dart';
 import '../../providers/playlist_providers.dart';
 import '../../providers/repository_providers.dart';
@@ -67,9 +69,7 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 30),
         Row(
           children: [
-            Expanded(
-              child: SectionHeader(title: 'Mis listas', titleSize: 17),
-            ),
+            Expanded(child: SectionHeader(title: 'Mis listas', titleSize: 17)),
             AmberButton(
               label: 'Añadir lista',
               icon: Icons.add_rounded,
@@ -228,9 +228,7 @@ class _PlaylistCard extends ConsumerWidget {
                   tooltip: 'Actualizar ahora',
                 ),
               IconButton(
-                onPressed: busy
-                    ? null
-                    : () => _rename(context, ref, playlist),
+                onPressed: busy ? null : () => _rename(context, ref, playlist),
                 icon: const Icon(Icons.edit_outlined),
                 iconSize: 18,
                 color: Colors.white.withValues(alpha: 0.5),
@@ -401,7 +399,7 @@ class _ErrorNote extends StatelessWidget {
   );
 }
 
-class _ActionTile extends StatelessWidget {
+class _ActionTile extends StatefulWidget {
   const _ActionTile({
     required this.icon,
     required this.title,
@@ -415,51 +413,81 @@ class _ActionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: Colors.white.withValues(alpha: 0.6)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+  State<_ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<_ActionTile> {
+  // Already a focus stop via `InkWell` below — this only observes it to
+  // drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = widget.icon;
+    final title = widget.title;
+    final subtitle = widget.subtitle;
+
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
+      child: FocusRing(
+        visible: _focused,
+        radius: AppRadius.panelSmall,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: AppType.body(
-                      size: 14.5,
-                      weight: FontWeight.w500,
-                      height: 1.25,
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: Colors.white.withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppType.body(
+                            size: 14.5,
+                            weight: FontWeight.w500,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: AppType.body(
+                            size: 12.5,
+                            height: 1.35,
+                            color: Colors.white.withValues(alpha: 0.42),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: AppType.body(
-                      size: 12.5,
-                      height: 1.35,
-                      color: Colors.white.withValues(alpha: 0.42),
-                    ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white.withValues(alpha: 0.3),
                   ),
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white.withValues(alpha: 0.3),
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ShortcutsPanel extends StatelessWidget {

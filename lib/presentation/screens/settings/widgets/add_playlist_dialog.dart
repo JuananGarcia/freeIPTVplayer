@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/glass_surface.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
 import '../../../../domain/entities/playlist_entity.dart';
 import '../../../../domain/repositories/playlist_repository.dart';
 import '../../../providers/playlist_providers.dart';
@@ -22,6 +23,10 @@ Future<void> showAddPlaylistDialog(BuildContext context) => showDialog<void>(
 ///
 /// The three share one name field and one submit path so that whichever
 /// source the user picks, the resulting playlist is indistinguishable.
+///
+/// Shown via `showDialog` (see [showAddPlaylistDialog]), which — like any
+/// `ModalRoute` — installs its own `FocusScope`, so no explicit one is
+/// needed here to keep the D-pad from escaping to Ajustes behind it.
 class AddPlaylistDialog extends ConsumerStatefulWidget {
   const AddPlaylistDialog({super.key});
 
@@ -75,7 +80,9 @@ class _AddPlaylistDialogState extends ConsumerState<AddPlaylistDialog> {
       case PlaylistSourceType.url:
         final url = _urlController.text.trim();
         if (url.isEmpty) {
-          setState(() => _validationError = 'Escribe la dirección de la lista.');
+          setState(
+            () => _validationError = 'Escribe la dirección de la lista.',
+          );
           return null;
         }
         if (name.isEmpty) name = _nameFromUrl(url);
@@ -124,7 +131,9 @@ class _AddPlaylistDialogState extends ConsumerState<AddPlaylistDialog> {
   Widget build(BuildContext context) {
     final action = ref.watch(playlistManagerProvider);
     final busy = action is PlaylistActionBusy;
-    final failureMessage = action is PlaylistActionError ? action.message : null;
+    final failureMessage = action is PlaylistActionError
+        ? action.message
+        : null;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -158,6 +167,9 @@ class _AddPlaylistDialogState extends ConsumerState<AddPlaylistDialog> {
                           : () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded),
                       color: Colors.white.withValues(alpha: 0.5),
+                      // First control in the dialog, so the D-pad has
+                      // somewhere deterministic to land the moment it opens.
+                      autofocus: true,
                     ),
                   ],
                 ),
@@ -220,9 +232,7 @@ class _AddPlaylistDialogState extends ConsumerState<AddPlaylistDialog> {
 
                 if (_validationError != null || failureMessage != null) ...[
                   const SizedBox(height: 16),
-                  _InlineError(
-                    message: _validationError ?? failureMessage!,
-                  ),
+                  _InlineError(message: _validationError ?? failureMessage!),
                 ],
 
                 const SizedBox(height: 24),
@@ -336,7 +346,7 @@ class _Field extends StatelessWidget {
   );
 }
 
-class _FilePickerField extends StatelessWidget {
+class _FilePickerField extends StatefulWidget {
   const _FilePickerField({
     required this.fileName,
     required this.enabled,
@@ -348,60 +358,87 @@ class _FilePickerField extends StatelessWidget {
   final VoidCallback onPick;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      MonoLabel('Archivo', size: 10, letterSpacingEm: 0.18),
-      const SizedBox(height: 8),
-      Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? onPick : null,
-          borderRadius: BorderRadius.circular(13),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.045),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: fileName == null
-                    ? AppColors.borderSubtle
-                    : AppColors.cyan.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  fileName == null
-                      ? Icons.upload_file_rounded
-                      : Icons.check_circle_outline_rounded,
-                  size: 20,
-                  color: fileName == null
-                      ? Colors.white.withValues(alpha: 0.45)
-                      : AppColors.cyan,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    fileName ?? 'Selecciona un archivo .m3u o .m3u8',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(
-                      size: 13.5,
-                      height: 1.3,
-                      color: Colors.white.withValues(
-                        alpha: fileName == null ? 0.45 : 0.85,
-                      ),
+  State<_FilePickerField> createState() => _FilePickerFieldState();
+}
+
+class _FilePickerFieldState extends State<_FilePickerField> {
+  // Already a focus stop via `InkWell` below — this only observes it to
+  // drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final fileName = widget.fileName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MonoLabel('Archivo', size: 10, letterSpacingEm: 0.18),
+        const SizedBox(height: 8),
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (value) {
+            if (value != _focused) setState(() => _focused = value);
+          },
+          child: FocusRing(
+            visible: _focused,
+            radius: AppRadius.control,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: widget.enabled ? widget.onPick : null,
+                borderRadius: BorderRadius.circular(13),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 18,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.045),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: fileName == null
+                          ? AppColors.borderSubtle
+                          : AppColors.cyan.withValues(alpha: 0.4),
                     ),
                   ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        fileName == null
+                            ? Icons.upload_file_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 20,
+                        color: fileName == null
+                            ? Colors.white.withValues(alpha: 0.45)
+                            : AppColors.cyan,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          fileName ?? 'Selecciona un archivo .m3u o .m3u8',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.body(
+                            size: 13.5,
+                            height: 1.3,
+                            color: Colors.white.withValues(
+                              alpha: fileName == null ? 0.45 : 0.85,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _InlineError extends StatelessWidget {

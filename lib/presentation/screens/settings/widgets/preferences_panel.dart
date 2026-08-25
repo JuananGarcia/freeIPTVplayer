@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/focus_ring.dart';
+import '../../../../core/widgets/focusable.dart';
 import '../../../../domain/entities/media_language.dart';
 import '../../../providers/settings_providers.dart';
 
@@ -102,10 +104,7 @@ class PreferencesPanel extends ConsumerWidget {
                 settings.subtitlesEnabled
                     ? 'Activados por defecto'
                     : 'Desactivados por defecto',
-                style: AppType.body(
-                  size: 13,
-                  color: AppColors.foregroundMuted,
-                ),
+                style: AppType.body(size: 13, color: AppColors.foregroundMuted),
               ),
             ],
           ),
@@ -217,12 +216,13 @@ class _Toggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    toggled: value,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => onChanged(!value),
+  Widget build(BuildContext context) => Focusable(
+    onTap: () => onChanged(!value),
+    builder: (context, state) => Semantics(
+      toggled: value,
+      child: FocusRing(
+        visible: state.focused,
+        radius: AppRadius.pill,
         child: AnimatedContainer(
           duration: AppMotion.fast,
           width: 44,

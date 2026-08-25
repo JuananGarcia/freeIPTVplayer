@@ -250,6 +250,9 @@ class _WideTransport extends StatelessWidget {
       AmberPlayButton(
         isPlaying: state.isPlaying,
         onPressed: controller.togglePlay,
+        // The one control a remote user expects to find focus on when the
+        // chrome wakes up.
+        autofocus: true,
       ),
       const SizedBox(width: 12),
       GlassIconButton(
@@ -317,6 +320,7 @@ class _CompactTransport extends StatelessWidget {
         isPlaying: state.isPlaying,
         size: 58,
         onPressed: controller.togglePlay,
+        autofocus: true,
       ),
       const SizedBox(width: 22),
       GlassIconButton(

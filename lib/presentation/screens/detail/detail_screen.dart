@@ -8,6 +8,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/artwork.dart';
 import '../../../core/widgets/progress_bar.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/focus_ring.dart';
 import '../../../domain/entities/playable_media.dart';
 import '../../../domain/entities/progress_entity.dart';
 import '../../../domain/entities/series_entity.dart';
@@ -26,10 +27,10 @@ Future<void> showDetail(BuildContext context, DetailTarget target) =>
         pageBuilder: (context, animation, _) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 0.02),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(parent: animation, curve: AppMotion.spatial)),
+            position: Tween(begin: const Offset(0, 0.02), end: Offset.zero)
+                .animate(
+                  CurvedAnimation(parent: animation, curve: AppMotion.spatial),
+                ),
             child: DetailScreen(target: target),
           ),
         ),
@@ -229,9 +230,9 @@ class _BodyState extends ConsumerState<_Body> {
       final resumeId = data.progress?.itemId;
       final episode = resumeId == null || fromStart
           ? series.firstEpisode
-          : [for (final s in series.seasons) ...s.episodes]
-                    .where((e) => e.id == resumeId)
-                    .firstOrNull ??
+          : [
+                  for (final s in series.seasons) ...s.episodes,
+                ].where((e) => e.id == resumeId).firstOrNull ??
                 series.firstEpisode;
       media = episode == null
           ? null
@@ -475,9 +476,7 @@ class _TechnicalSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Text(value, style: AppType.body(size: 13)),
-                ),
+                Expanded(child: Text(value, style: AppType.body(size: 13))),
               ],
             ),
           ),
@@ -486,7 +485,7 @@ class _TechnicalSheet extends StatelessWidget {
   }
 }
 
-class _EpisodeRow extends ConsumerWidget {
+class _EpisodeRow extends ConsumerStatefulWidget {
   const _EpisodeRow({
     required this.episode,
     required this.series,
@@ -498,114 +497,139 @@ class _EpisodeRow extends ConsumerWidget {
   final void Function(EpisodeEntity, Duration?) onPlay;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_EpisodeRow> createState() => _EpisodeRowState();
+}
+
+class _EpisodeRowState extends ConsumerState<_EpisodeRow> {
+  // The row is already a focus stop via `InkWell` below — this only
+  // observes it to drive the ring, the same pattern as `AmberButton`.
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final episode = widget.episode;
+    final series = widget.series;
     final entry = ref
         .watch(continueWatchingProvider)
         .valueOrNull
-        ?.where(
-          (p) => p.kind == PlayableKind.episode && p.itemId == episode.id,
-        )
+        ?.where((p) => p.kind == PlayableKind.episode && p.itemId == episode.id)
         .firstOrNull;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => onPlay(episode, entry?.position),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 128,
-                    height: 72,
-                    child: Artwork(
-                      url: episode.stillUrl,
-                      seed: '${series.title}${episode.id}',
-                      decodeWidth: 128,
-                      placeholderLabel: '[ 16:9 ]',
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        child: FocusRing(
+          visible: _focused,
+          radius: AppRadius.card,
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.03),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => widget.onPlay(episode, entry?.position),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        width: 128,
+                        height: 72,
+                        child: Artwork(
+                          url: episode.stillUrl,
+                          seed: '${series.title}${episode.id}',
+                          decodeWidth: 128,
+                          placeholderLabel: '[ 16:9 ]',
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          MonoLabel(
-                            episode.shortLabel,
-                            size: 9.5,
-                            color: AppColors.cyan.withValues(alpha: 0.8),
+                          Row(
+                            children: [
+                              MonoLabel(
+                                episode.shortLabel,
+                                size: 9.5,
+                                color: AppColors.cyan.withValues(alpha: 0.8),
+                              ),
+                              if (episode.duration != null) ...[
+                                const SizedBox(width: 10),
+                                MonoLabel(
+                                  '${episode.duration!.inMinutes} min',
+                                  size: 9.5,
+                                ),
+                              ],
+                            ],
                           ),
-                          if (episode.duration != null) ...[
-                            const SizedBox(width: 10),
-                            MonoLabel(
-                              '${episode.duration!.inMinutes} min',
-                              size: 9.5,
+                          const SizedBox(height: 6),
+                          Text(
+                            episode.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.body(
+                              size: 15,
+                              weight: FontWeight.w500,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (episode.plot != null) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              episode.plot!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.body(
+                                size: 12.5,
+                                color: AppColors.foregroundFaint,
+                              ),
+                            ),
+                          ],
+                          if (entry != null) ...[
+                            const SizedBox(height: 9),
+                            Row(
+                              children: [
+                                SizedBox(
+                                  width: 150,
+                                  child: ProgressStripe(
+                                    fraction: entry.fraction,
+                                    height: 3,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                MonoLabel(
+                                  '${entry.remainingLabel} restantes',
+                                  size: 9,
+                                  color: Colors.white.withValues(alpha: 0.4),
+                                ),
+                              ],
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        episode.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body(
-                          size: 15,
-                          weight: FontWeight.w500,
-                          height: 1.2,
-                        ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Decorative echo of the row's own `InkWell` action — the
+                    // row itself is already the focus stop.
+                    ExcludeFocus(
+                      child: AmberPlayChip(
+                        size: 34,
+                        onPressed: () =>
+                            widget.onPlay(episode, entry?.position),
                       ),
-                      if (episode.plot != null) ...[
-                        const SizedBox(height: 5),
-                        Text(
-                          episode.plot!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.body(
-                            size: 12.5,
-                            color: AppColors.foregroundFaint,
-                          ),
-                        ),
-                      ],
-                      if (entry != null) ...[
-                        const SizedBox(height: 9),
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 150,
-                              child: ProgressStripe(
-                                fraction: entry.fraction,
-                                height: 3,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            MonoLabel(
-                              '${entry.remainingLabel} restantes',
-                              size: 9,
-                              color: Colors.white.withValues(alpha: 0.4),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                AmberPlayChip(
-                  size: 34,
-                  onPressed: () => onPlay(episode, entry?.position),
-                ),
-              ],
+              ),
             ),
           ),
         ),
