@@ -1401,9 +1401,12 @@ class FocusRing extends StatelessWidget {
         width: strong ? 2.5 : 1.5,
       ),
       boxShadow: visible && strong
-          ? const [
+          // Derived from the token, not a literal: 0x66 is 0.4 of 255, so the
+          // halo follows the brand amber if it is ever retuned. Not const,
+          // because withValues is not a const expression.
+          ? [
               BoxShadow(
-                color: Color(0x66FFB800),
+                color: AppColors.amberLight.withValues(alpha: 0.4),
                 blurRadius: 18,
                 spreadRadius: 1,
               ),
