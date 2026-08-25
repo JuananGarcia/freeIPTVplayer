@@ -64,113 +64,127 @@ class _ChannelListRowState extends State<ChannelListRow> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.compact ? 16 : 20,
-            vertical: 11,
-          ),
-          decoration: BoxDecoration(
-            color: _active
-                ? Colors.white.withValues(alpha: 0.055)
-                : Colors.transparent,
-            border: Border(
-              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.045)),
+        // The row itself is not a focus stop (see class doc), but it must
+        // stay tappable: this GestureDetector is a plain mouse/touch handler,
+        // not a focus stop, so it does not add a D-pad stop. Do not remove
+        // this in a future cleanup — without it, clicking/tapping anywhere
+        // in the row does nothing and the user must hover to reveal and aim
+        // at the small play chip instead. `AmberPlayChip.onPressed` and
+        // `_FavoriteToggle.onTap` are descendants, so the gesture arena
+        // resolves in their favour when the tap lands on them.
+        child: GestureDetector(
+          onTap: widget.onPlay,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 16 : 20,
+              vertical: 11,
             ),
-          ),
-          child: Row(
-            children: [
-              ChannelLogo(
-                logoUrl: channel.logoUrl,
-                monogram: channel.monogram,
-                seed: channel.name,
-              ),
-              SizedBox(width: widget.compact ? 13 : 16),
-
-              Expanded(
-                flex: widget.compact ? 1 : 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      channel.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body(
-                        size: widget.compact ? 14 : 15,
-                        weight: FontWeight.w500,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      channel.rawGroupTitle ?? channel.category.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body(
-                        size: widget.compact ? 11.5 : 12.5,
-                        height: 1.2,
-                        color: AppColors.foregroundFaint,
-                      ),
-                    ),
-                  ],
+            decoration: BoxDecoration(
+              color: _active
+                  ? Colors.white.withValues(alpha: 0.055)
+                  : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.045),
                 ),
               ),
+            ),
+            child: Row(
+              children: [
+                ChannelLogo(
+                  logoUrl: channel.logoUrl,
+                  monogram: channel.monogram,
+                  seed: channel.name,
+                ),
+                SizedBox(width: widget.compact ? 13 : 16),
 
-              if (!widget.compact) ...[
-                const SizedBox(width: 16),
                 Expanded(
-                  flex: 10,
-                  child: Text(
-                    channel.rawGroupTitle ?? '—',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(
-                      size: 13,
-                      height: 1.2,
-                      color: Colors.white.withValues(alpha: 0.5),
-                    ),
+                  flex: widget.compact ? 1 : 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        channel.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body(
+                          size: widget.compact ? 14 : 15,
+                          weight: FontWeight.w500,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        channel.rawGroupTitle ?? channel.category.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body(
+                          size: widget.compact ? 11.5 : 12.5,
+                          height: 1.2,
+                          color: AppColors.foregroundFaint,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 16),
-                SizedBox(
-                  width: 120,
-                  child: Text(
-                    channel.quality.label,
-                    style: AppType.mono(
-                      size: 10,
-                      letterSpacingEm: 0.14,
-                      color: AppColors.cyan.withValues(alpha: 0.85),
+
+                if (!widget.compact) ...[
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 10,
+                    child: Text(
+                      channel.rawGroupTitle ?? '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body(
+                        size: 13,
+                        height: 1.2,
+                        color: Colors.white.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 120,
+                    child: Text(
+                      channel.quality.label,
+                      style: AppType.mono(
+                        size: 10,
+                        letterSpacingEm: 0.14,
+                        color: AppColors.cyan.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(width: 12),
+                _FavoriteToggle(
+                  isFavorite: channel.isFavorite,
+                  visible: showAction || channel.isFavorite,
+                  onTap: widget.onToggleFavorite,
+                ),
+                const SizedBox(width: 8),
+
+                // Fades and slides in, matching the design's hover treatment.
+                AnimatedOpacity(
+                  opacity: showAction ? 1 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: AnimatedSlide(
+                    offset: Offset(showAction ? 0 : 0.18, 0),
+                    duration: const Duration(milliseconds: 220),
+                    curve: AppMotion.spatial,
+                    child: AmberPlayChip(
+                      onPressed: widget.onPlay,
+                      size: widget.compact ? 32 : 34,
                     ),
                   ),
                 ),
               ],
-
-              const SizedBox(width: 12),
-              _FavoriteToggle(
-                isFavorite: channel.isFavorite,
-                visible: showAction || channel.isFavorite,
-                onTap: widget.onToggleFavorite,
-              ),
-              const SizedBox(width: 8),
-
-              // Fades and slides in, matching the design's hover treatment.
-              AnimatedOpacity(
-                opacity: showAction ? 1 : 0,
-                duration: const Duration(milliseconds: 220),
-                child: AnimatedSlide(
-                  offset: Offset(showAction ? 0 : 0.18, 0),
-                  duration: const Duration(milliseconds: 220),
-                  curve: AppMotion.spatial,
-                  child: AmberPlayChip(
-                    onPressed: widget.onPlay,
-                    size: widget.compact ? 32 : 34,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -7,9 +7,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:free_iptv_player/core/platform/device_class.dart';
 import 'package:free_iptv_player/core/theme/app_theme.dart';
 import 'package:free_iptv_player/data/local/database.dart';
+import 'package:free_iptv_player/domain/entities/channel_entity.dart';
+import 'package:free_iptv_player/domain/entities/media_category.dart';
+import 'package:free_iptv_player/domain/entities/media_language.dart';
 import 'package:free_iptv_player/domain/repositories/playlist_repository.dart';
 import 'package:free_iptv_player/presentation/providers/platform_providers.dart';
 import 'package:free_iptv_player/presentation/providers/repository_providers.dart';
+import 'package:free_iptv_player/presentation/screens/channels/widgets/channel_row.dart';
 import 'package:free_iptv_player/presentation/shell/app_rail.dart';
 import 'package:free_iptv_player/presentation/shell/app_shell.dart';
 import 'package:free_iptv_player/presentation/widgets/carousel_row.dart';
@@ -279,5 +283,79 @@ void main() {
     await tester.pump();
 
     expect(detailsTapped, isTrue);
+  });
+
+  group('ChannelListRow whole-row tap', () {
+    // Regression coverage for Task 10: converting the row's outer
+    // `GestureDetector` into an observe-only `Focus` (so the row itself is
+    // not a D-pad stop) originally dropped `onTap` entirely, silently
+    // breaking click-to-play everywhere but the small amber chip.
+
+    const channel = ChannelEntity(
+      id: 1,
+      playlistId: 1,
+      name: 'RTVE 24H',
+      url: 'http://stream.example.com/24h.m3u8',
+      category: MediaCategory.news,
+      language: MediaLanguage.spanish,
+    );
+
+    testWidgets('tapping anywhere in the row plays the channel', (
+      tester,
+    ) async {
+      var played = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChannelListRow(
+              channel: channel,
+              onPlay: () => played = true,
+              onToggleFavorite: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Tap the channel name, well away from the favourite toggle and the
+      // amber play chip, which both live at the trailing edge of the row.
+      await tester.tap(find.text('RTVE 24H'));
+      await tester.pump();
+
+      expect(played, isTrue);
+    });
+
+    testWidgets('tapping the favourite toggle favourites without playing', (
+      tester,
+    ) async {
+      var played = false;
+      var toggled = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChannelListRow(
+              channel: channel,
+              onPlay: () => played = true,
+              onToggleFavorite: () => toggled = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.bookmark_outline_rounded));
+      await tester.pump();
+
+      expect(toggled, isTrue);
+      expect(
+        played,
+        isFalse,
+        reason:
+            'the favourite toggle is a descendant of the row\'s tap '
+            'handler; the gesture arena must resolve in its favour',
+      );
+    });
   });
 }
