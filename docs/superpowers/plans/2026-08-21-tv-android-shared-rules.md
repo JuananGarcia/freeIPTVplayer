@@ -1477,6 +1477,33 @@ Expected: FAIL — `Expected: a value greater than <1.0>  Actual: <1.0>`. El wid
 
 En `lib/core/widgets/hover_scale.dart`, en cada uno de los tres `State`, sustituye el `MouseRegion` por un `FocusableActionDetector` que alimente un único flag. El patrón, aplicado a `_HoverScaleState`:
 
+> **CORRECCIÓN (descubierta ejecutando la task 6).** El bloque de código de abajo usa
+> `FocusableActionDetector` para un papel de *solo observar*, y eso es un defecto.
+> `FocusableActionDetector` construye internamente un `Focus` con
+> `canRequestFocus: _canRequestFocus`, que **no es configurable por el llamante**: vale
+> `widget.enabled` en modo tradicional y `true` incondicionalmente en modo direccional —el de
+> una app de TV— (`packages/flutter/lib/src/widgets/actions.dart:1342-1344` y `:1366`). Es
+> decir, **siempre es una parada de foco**. Un contenedor que solo quiere iluminarse cuando el
+> foco está dentro se convertiría en una segunda parada, y el mando necesitaría dos
+> pulsaciones para pasar un elemento.
+>
+> El primitivo correcto para observar sin ser parada es:
+>
+> ```dart
+> Focus(
+>   canRequestFocus: false,
+>   skipTraversal: true,
+>   // Se invoca con focusNode.hasFocus, que es cierto también cuando el foco
+>   // está en un descendiente (focus_scope.dart:686).
+>   onFocusChange: (value) { ... },
+>   child: MouseRegion(... hover como antes ...),
+> )
+> ```
+>
+> Conservar `MouseRegion` para el hover es además más robusto: esquiva por completo el gating
+> de `FocusHighlightMode` que afecta también a `onShowHoverHighlight`.
+
+
 ```dart
 class _HoverScaleState extends State<HoverScale> {
   bool _hovered = false;
@@ -1669,6 +1696,33 @@ El `AmberPlayChip` anidado tiene que dejar de ser una parada de foco propia, o e
 - [ ] **Step 4: Convertir `_LeadCardState`**
 
 Aquí hay **dos** acciones distintas (`onPlay` y `onDetails`), así que la tarjeta **no** se envuelve entera en un `Focusable`: eso haría inalcanzable uno de los dos botones. Sustituye solo el `MouseRegion` por un `FocusableActionDetector` con `descendantsAreFocusable: true`, que ilumina la tarjeta cuando el foco está en cualquiera de sus botones, y deja `AmberButton` y `GhostButton` como las paradas de foco reales.
+
+> **CORRECCIÓN (descubierta ejecutando la task 6).** El bloque de código de abajo usa
+> `FocusableActionDetector` para un papel de *solo observar*, y eso es un defecto.
+> `FocusableActionDetector` construye internamente un `Focus` con
+> `canRequestFocus: _canRequestFocus`, que **no es configurable por el llamante**: vale
+> `widget.enabled` en modo tradicional y `true` incondicionalmente en modo direccional —el de
+> una app de TV— (`packages/flutter/lib/src/widgets/actions.dart:1342-1344` y `:1366`). Es
+> decir, **siempre es una parada de foco**. Un contenedor que solo quiere iluminarse cuando el
+> foco está dentro se convertiría en una segunda parada, y el mando necesitaría dos
+> pulsaciones para pasar un elemento.
+>
+> El primitivo correcto para observar sin ser parada es:
+>
+> ```dart
+> Focus(
+>   canRequestFocus: false,
+>   skipTraversal: true,
+>   // Se invoca con focusNode.hasFocus, que es cierto también cuando el foco
+>   // está en un descendiente (focus_scope.dart:686).
+>   onFocusChange: (value) { ... },
+>   child: MouseRegion(... hover como antes ...),
+> )
+> ```
+>
+> Conservar `MouseRegion` para el hover es además más robusto: esquiva por completo el gating
+> de `FocusHighlightMode` que afecta también a `onShowHoverHighlight`.
+
 
 ```dart
 class _LeadCardState extends State<LeadCard> {
@@ -2232,7 +2286,7 @@ En `lib/core/widgets/app_buttons.dart`, cada botón (`AmberButton`, `GhostButton
 Aplica el mismo tratamiento a cada elemento accionable de los once ficheros restantes de la lista. Las reglas, para no equivocarse:
 
 - **Un elemento con una sola acción** → `Focusable` envolviéndolo entero.
-- **Un elemento con varias acciones** → deja los sub-controles como paradas de foco y usa `FocusableActionDetector(descendantsAreFocusable: true, ...)` en el contenedor solo para el resaltado, igual que en `LeadCard` en la Task 7.
+- **Un elemento con varias acciones** → deja los sub-controles como paradas de foco y usa `Focus(canRequestFocus: false, skipTraversal: true, onFocusChange: ...)` en el contenedor solo para el resaltado, igual que en `LeadCard` en la Task 7. **No uses `FocusableActionDetector` para esto**: siempre es una parada de foco (su `canRequestFocus` no es configurable), así que el contenedor se convertiría en una segunda parada y el mando necesitaría dos pulsaciones para pasar el elemento.
 - **Diálogos y hojas modales** (`add_playlist_dialog`, `search_sheet`, `track_menu`, `cast_sheet`) → envuelve el contenido en `FocusTraversalGroup` para que el foco no escape al fondo, y pon `autofocus: true` en el primer control. Sin esto, en televisor el usuario abre un diálogo y el D-pad se va a la interfaz de detrás.
 - **`TextField`** ya es enfocable; no lo envuelvas, añade solo el `FocusRing` si lo necesita visualmente.
 - **`player_controls.dart`** → cada botón de la barra de control (play, pistas, casting, pantalla completa) tiene que ser una parada de foco, o en televisor el D-pad no puede abrir el menú de pistas. Pon `autofocus: true` en el botón de play, para que al despertar los controles el foco caiga donde el usuario espera.
