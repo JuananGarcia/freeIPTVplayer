@@ -1314,7 +1314,15 @@ class _FocusableState extends State<Focusable> {
       onShowHoverHighlight: (value) {
         if (value != _hovered) setState(() => _hovered = value);
       },
-      onShowFocusHighlight: (value) {
+      // NOT `onShowFocusHighlight`: it is gated on Flutter's
+      // `FocusHighlightMode`, which starts as `touch` on the Android family
+      // (Android TV and Fire TV included) and only flips to `traditional`
+      // once a keyboard-shaped event is seen — see
+      // FocusableActionDetector's `_canShowHighlight` in
+      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+      // for an autofocused item until some later key press. `onFocusChange`
+      // reports raw focus state, which is what a remote-first UI needs.
+      onFocusChange: (value) {
         if (value != _focused) setState(() => _focused = value);
       },
       // `select` is what an Android TV or Fire TV remote sends for the D-pad
@@ -1485,7 +1493,15 @@ class _HoverScaleState extends State<HoverScale> {
       onShowHoverHighlight: (value) {
         if (value != _hovered) setState(() => _hovered = value);
       },
-      onShowFocusHighlight: (value) {
+      // NOT `onShowFocusHighlight`: it is gated on Flutter's
+      // `FocusHighlightMode`, which starts as `touch` on the Android family
+      // (Android TV and Fire TV included) and only flips to `traditional`
+      // once a keyboard-shaped event is seen — see
+      // FocusableActionDetector's `_canShowHighlight` in
+      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+      // for an autofocused item until some later key press. `onFocusChange`
+      // reports raw focus state, which is what a remote-first UI needs.
+      onFocusChange: (value) {
         if (value != _focused) setState(() => _focused = value);
       },
       child: AnimatedScale(
@@ -1671,7 +1687,15 @@ class _LeadCardState extends State<LeadCard> {
         onShowHoverHighlight: (value) {
           if (value != _hovered) setState(() => _hovered = value);
         },
-        onShowFocusHighlight: (value) {
+        // NOT `onShowFocusHighlight`: it is gated on Flutter's
+        // `FocusHighlightMode`, which starts as `touch` on the Android family
+        // (Android TV and Fire TV included) and only flips to `traditional`
+        // once a keyboard-shaped event is seen — see
+        // FocusableActionDetector's `_canShowHighlight` in
+        // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+        // until some later key press. `onFocusChange` reports raw focus
+        // state, which is what a remote-first UI needs.
+        onFocusChange: (value) {
           if (value != _focused) setState(() => _focused = value);
         },
         child: AnimatedSlide(
