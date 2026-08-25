@@ -1770,10 +1770,23 @@ class _LeadCardState extends State<LeadCard> {
 Tiene también dos acciones. Sustituye el `GestureDetector` externo por un `Focusable` para `onTap` — `SpatialCard` ya reacciona al foco por sí mismo desde la Task 6:
 
 ```dart
-    return Focusable(
-      onTap: onTap,
-      builder: (context, state) => spatial ? SpatialCard(child: card) : card,
-    );
+    // El envoltorio que observa va POR FUERA de la parada de foco, no por
+    // dentro. `hasFocus` es `hasPrimaryFocus || primaryFocus.ancestors
+    // .contains(this)` (focus_manager.dart:766-767), así que un nodo solo ve
+    // el foco de sus DESCENDIENTES. Con `Focusable` por fuera, el nodo
+    // observador de `SpatialCard` quedaría por debajo del que tiene el foco y
+    // la tarjeta nunca se enderezaría con el mando.
+    return spatial
+        ? SpatialCard(
+            child: Focusable(
+              onTap: onTap,
+              builder: (context, state) => card,
+            ),
+          )
+        : Focusable(
+            onTap: onTap,
+            builder: (context, state) => card,
+          );
 ```
 
 Y en `_RemoveButton`, sustituye el `GestureDetector` por un `Focusable` con anillo propio:
@@ -2286,6 +2299,14 @@ En `lib/core/widgets/app_buttons.dart`, cada botón (`AmberButton`, `GhostButton
 Aplica el mismo tratamiento a cada elemento accionable de los once ficheros restantes de la lista. Las reglas, para no equivocarse:
 
 - **Un elemento con una sola acción** → `Focusable` envolviéndolo entero.
+- **Regla de anidamiento, y es fácil equivocarse:** si el elemento va dentro de un
+  `HoverScale`, `HoverLift` o `SpatialCard`, el envoltorio de animación tiene que quedar
+  **por fuera** del `Focusable`, nunca por dentro. Esos tres widgets solo observan, y
+  `hasFocus` es `hasPrimaryFocus || primaryFocus.ancestors.contains(this)`
+  (`focus_manager.dart:766-767`): un nodo solo ve el foco de sus descendientes. Puesto por
+  dentro, la animación no reaccionaría nunca al mando. Afecta a `app_buttons.dart:32` y
+  `:227`, que es donde viven `HoverLift` y `HoverScale` hoy: la forma correcta es
+  `HoverLift(child: Focusable(...))`, no `Focusable(builder: ... HoverLift ...)`.
 - **Un elemento con varias acciones** → deja los sub-controles como paradas de foco y usa `Focus(canRequestFocus: false, skipTraversal: true, onFocusChange: ...)` en el contenedor solo para el resaltado, igual que en `LeadCard` en la Task 7. **No uses `FocusableActionDetector` para esto**: siempre es una parada de foco (su `canRequestFocus` no es configurable), así que el contenedor se convertiría en una segunda parada y el mando necesitaría dos pulsaciones para pasar el elemento.
 - **Diálogos y hojas modales** (`add_playlist_dialog`, `search_sheet`, `track_menu`, `cast_sheet`) → envuelve el contenido en `FocusTraversalGroup` para que el foco no escape al fondo, y pon `autofocus: true` en el primer control. Sin esto, en televisor el usuario abre un diálogo y el D-pad se va a la interfaz de detrás.
 - **`TextField`** ya es enfocable; no lo envuelvas, añade solo el `FocusRing` si lo necesita visualmente.
