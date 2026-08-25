@@ -10,6 +10,7 @@ import 'package:free_iptv_player/data/local/database.dart';
 import 'package:free_iptv_player/domain/repositories/playlist_repository.dart';
 import 'package:free_iptv_player/presentation/providers/platform_providers.dart';
 import 'package:free_iptv_player/presentation/providers/repository_providers.dart';
+import 'package:free_iptv_player/presentation/shell/app_rail.dart';
 import 'package:free_iptv_player/presentation/shell/app_shell.dart';
 import 'package:free_iptv_player/presentation/widgets/media_cards.dart';
 
@@ -75,6 +76,67 @@ void main() {
     // The rail exposes each destination by tooltip; the tab bar uses labels.
     expect(find.byTooltip('Canales'), findsOneWidget);
     expect(find.text('Mi lista'), findsNothing);
+  });
+
+  testWidgets('D-pad movement through the rail is purely geometric', (
+    tester,
+  ) async {
+    await pumpTv(tester);
+
+    // `Focusable` builds a `Focus` widget holding the node that actually
+    // receives focus, but `Tooltip`/`Semantics` add their own bare `Focus`
+    // widgets above it with no node of their own — so the search picks the
+    // one `Focus` in the subtree that owns a node, rather than assuming a
+    // fixed position in the tree. Locating it via the tooltip survives
+    // refactors of the rail's internals.
+    FocusNode nodeFor(String tooltip) => tester
+        .widgetList<Focus>(
+          find.descendant(
+            of: find.byTooltip(tooltip),
+            matching: find.byType(Focus),
+          ),
+        )
+        .map((focus) => focus.focusNode)
+        .whereType<FocusNode>()
+        .first;
+
+    final canales = nodeFor('Canales');
+    final cine = nodeFor('Cine');
+
+    canales.requestFocus();
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, canales);
+
+    // Down is purely geometric (`inDirection` walks the nearest FocusScope's
+    // descendants, not the FocusTraversalGroup) — the rail is a vertical
+    // strip, so the next item below "Canales" is "Cine".
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, cine);
+
+    // Right leaves the rail: `inDirection` searches the whole nearest
+    // FocusScope, and the home screen's content already has a focusable
+    // target (a Material `InkWell`-backed button — e.g. the hero carousel's
+    // "Ver ahora" — which is focusable natively, independently of the
+    // `Focusable` wrapper Tasks 6/7 added to the media cards).
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    final afterRight = FocusManager.instance.primaryFocus;
+    expect(afterRight, isNot(cine));
+
+    var leftTheRail = true;
+    afterRight?.context?.visitAncestorElements((element) {
+      if (element.widget is AppRail) {
+        leftTheRail = false;
+        return false;
+      }
+      return true;
+    });
+    expect(
+      leftTheRail,
+      isTrue,
+      reason: 'expected focus to move past AppRail into the content area',
+    );
   });
 
   testWidgets('a poster card is reachable and activatable with a D-pad', (

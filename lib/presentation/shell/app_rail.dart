@@ -43,6 +43,16 @@ class AppRail extends StatelessWidget {
               right: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
             ),
           ),
+          // This group orders `next`/`previous` (Tab) traversal within the
+          // rail — that path IS group-aware, via `_sortAllDescendants`.
+          //
+          // It does NOT confine D-pad movement: `inDirection` takes its
+          // candidates from `currentNode.nearestScope!.traversalDescendants`
+          // (focus_traversal.dart:1323), the nearest `FocusScope`, not the
+          // nearest group. Directional traversal is purely geometric across
+          // the scope — which already behaves correctly here, because the
+          // rail is a vertical strip: down lands on the item below, right
+          // leaves the rail toward the content.
           child: FocusTraversalGroup(
             policy: ReadingOrderTraversalPolicy(),
             child: Column(
