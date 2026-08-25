@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
+import 'focus_ring.dart';
+import 'focusable.dart';
 import 'glass_surface.dart';
 import 'hover_scale.dart';
 
 /// The incandescent amber primary action ("Ver ahora", "Reproducir").
-class AmberButton extends StatelessWidget {
+class AmberButton extends StatefulWidget {
   const AmberButton({
     required this.label,
     required this.onPressed,
@@ -24,57 +26,101 @@ class AmberButton extends StatelessWidget {
   final bool compact;
 
   @override
+  State<AmberButton> createState() => _AmberButtonState();
+}
+
+class _AmberButtonState extends State<AmberButton> {
+  // `InkWell` below is already a focus stop of its own — this only observes
+  // it to drive the ring, exactly like `HoverLift`/`HoverScale` observe for
+  // their lift animation. Wrapping the InkWell in `Focusable` as well would
+  // give one button two focus stops.
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final horizontal = compact ? 18.0 : 26.0;
-    final vertical = compact ? 10.0 : 14.0;
-    final fontSize = compact ? 14.0 : 15.0;
+    final horizontal = widget.compact ? 18.0 : 26.0;
+    final vertical = widget.compact ? 10.0 : 14.0;
+    final fontSize = widget.compact ? 14.0 : 15.0;
+    final icon = widget.icon;
 
     return HoverLift(
-      enabled: onPressed != null,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(compact ? 13 : 16),
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: AppColors.amberGradient,
-                borderRadius: BorderRadius.circular(compact ? 13 : 16),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.amberGlow(compact ? 0.35 : 0.38),
-                    blurRadius: compact ? 30 : 40,
-                    offset: Offset(0, compact ? 10 : 14),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  icon == null ? horizontal : horizontal - 6,
-                  vertical,
-                  horizontal,
-                  vertical,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: compact ? 15 : 17, color: AppColors.onAmber),
-                      const SizedBox(width: 9),
-                    ],
-                    Text(
-                      label,
-                      style: AppType.body(
-                        size: fontSize,
-                        weight: FontWeight.w600,
-                        height: 1.1,
-                        color: AppColors.onAmber,
+      enabled: widget.onPressed != null,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        child: Semantics(
+          button: true,
+          label: widget.label,
+          child: FocusRing(
+            visible: _focused,
+            radius: AppRadius.button,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: widget.onPressed,
+                borderRadius: BorderRadius.circular(widget.compact ? 13 : 16),
+                child: Ink(
+                  decoration: BoxDecoration(
+                    gradient: AppColors.amberGradient,
+                    borderRadius: BorderRadius.circular(widget.compact ? 13 : 16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.amberGlow(widget.compact ? 0.35 : 0.38),
+                        blurRadius: widget.compact ? 30 : 40,
+                        offset: Offset(0, widget.compact ? 10 : 14),
                       ),
+                    ],
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      icon == null ? horizontal : horizontal - 6,
+                      vertical,
+                      horizontal,
+                      vertical,
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(icon, size: widget.compact ? 15 : 17, color: AppColors.onAmber),
+                          const SizedBox(width: 9),
+                        ],
+                        // `Flexible` rather than a bare `Text`: `FocusRing`
+                        // insets its child by the ring's border width (a
+                        // `BoxDecoration`'s `padding` getter returns
+                        // `border.dimensions`, so `Container`/
+                        // `AnimatedContainer` really do shrink the space
+                        // given to their child by that border — it is not
+                        // paint-only). That costs a few pixels the old,
+                        // unwrapped button never had to give up, and on a
+                        // narrow compact hero this button is already fit to
+                        // the available width with near-zero slack during
+                        // the one transient frame where the surrounding
+                        // `CustomScrollView` is still resolving the newly
+                        // inserted hero sliver. `Flexible` + a clip lets that
+                        // single frame shave a hairline off the label
+                        // instead of asserting a `RenderFlex` overflow; the
+                        // settled layout has ample room and is unaffected.
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: AppType.body(
+                              size: fontSize,
+                              weight: FontWeight.w600,
+                              height: 1.1,
+                              color: AppColors.onAmber,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -86,7 +132,7 @@ class AmberButton extends StatelessWidget {
 }
 
 /// The secondary glass action next to the amber one ("Mi lista", "Tráiler").
-class GhostButton extends StatefulWidget {
+class GhostButton extends StatelessWidget {
   const GhostButton({
     required this.label,
     required this.onPressed,
@@ -99,27 +145,20 @@ class GhostButton extends StatefulWidget {
   final IconData? icon;
 
   @override
-  State<GhostButton> createState() => _GhostButtonState();
-}
-
-class _GhostButtonState extends State<GhostButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: widget.label,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onPressed,
+  Widget build(BuildContext context) => Focusable(
+    enabled: onPressed != null,
+    onTap: () => onPressed?.call(),
+    builder: (context, state) => Semantics(
+      button: true,
+      label: label,
+      child: FocusRing(
+        visible: state.focused,
+        radius: AppRadius.button,
         child: AnimatedContainer(
           duration: AppMotion.fast,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           decoration: BoxDecoration(
-            color: _hovered
+            color: state.active
                 ? AppColors.glassChipHover
                 : AppColors.glassChip,
             borderRadius: BorderRadius.circular(16),
@@ -128,21 +167,30 @@ class _GhostButtonState extends State<GhostButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (widget.icon != null) ...[
+              if (icon != null) ...[
                 Icon(
-                  widget.icon,
+                  icon,
                   size: 16,
                   color: Colors.white.withValues(alpha: 0.88),
                 ),
                 const SizedBox(width: 9),
               ],
-              Text(
-                widget.label,
-                style: AppType.body(
-                  size: 15,
-                  weight: FontWeight.w500,
-                  height: 1.1,
-                  color: Colors.white.withValues(alpha: 0.88),
+              // `Flexible` + a clip: `FocusRing` insets its child by the
+              // ring's border width (see the note on `AmberButton`), which
+              // can shave a couple of pixels off an already snug label
+              // during a transient layout pass. Harmless once settled.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: AppType.body(
+                    size: 15,
+                    weight: FontWeight.w500,
+                    height: 1.1,
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
                 ),
               ),
             ],
@@ -154,13 +202,14 @@ class _GhostButtonState extends State<GhostButton> {
 }
 
 /// A square glass icon button — the player's transport controls.
-class GlassIconButton extends StatefulWidget {
+class GlassIconButton extends StatelessWidget {
   const GlassIconButton({
     required this.icon,
     required this.onPressed,
     this.size = 44,
     this.iconSize = 18,
     this.tooltip,
+    this.autofocus = false,
     super.key,
   });
 
@@ -169,44 +218,39 @@ class GlassIconButton extends StatefulWidget {
   final double size;
   final double iconSize;
   final String? tooltip;
-
-  @override
-  State<GlassIconButton> createState() => _GlassIconButtonState();
-}
-
-class _GlassIconButtonState extends State<GlassIconButton> {
-  bool _hovered = false;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    final button = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onPressed,
+    final button = Focusable(
+      enabled: onPressed != null,
+      autofocus: autofocus,
+      onTap: () => onPressed?.call(),
+      builder: (context, state) => FocusRing(
+        visible: state.focused,
+        radius: Radius.circular(size * 0.32),
         child: AnimatedContainer(
           duration: AppMotion.fast,
-          width: widget.size,
-          height: widget.size,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
-            color: _hovered
+            color: state.active
                 ? AppColors.glassChipHover
                 : AppColors.glassChip,
-            borderRadius: BorderRadius.circular(widget.size * 0.32),
+            borderRadius: BorderRadius.circular(size * 0.32),
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: Icon(
-            widget.icon,
-            size: widget.iconSize,
+            icon,
+            size: iconSize,
             color: Colors.white.withValues(alpha: 0.82),
           ),
         ),
       ),
     );
 
-    if (widget.tooltip == null) return button;
-    return Tooltip(message: widget.tooltip!, child: button);
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -216,6 +260,7 @@ class AmberPlayButton extends StatelessWidget {
     required this.isPlaying,
     required this.onPressed,
     this.size = 60,
+    this.autofocus = false,
     super.key,
   });
 
@@ -223,32 +268,46 @@ class AmberPlayButton extends StatelessWidget {
   final VoidCallback onPressed;
   final double size;
 
+  /// Set on the player's own transport bar so focus lands here when the
+  /// controls wake — the one control a remote user always expects to reach
+  /// first.
+  final bool autofocus;
+
   @override
+  // `HoverScale` must stay the ancestor of `Focusable`: it only observes
+  // descendant focus (`hasFocus` is true for the node itself OR any
+  // descendant), so putting it inside `Focusable`'s builder instead would
+  // mean the lift never reacts to the D-pad.
   Widget build(BuildContext context) => HoverScale(
     scale: 1.05,
-    child: Semantics(
-      button: true,
-      label: isPlaying ? 'Pausar' : 'Reproducir',
-      child: GestureDetector(
-        onTap: onPressed,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            gradient: AppColors.amberGradient,
-            borderRadius: BorderRadius.circular(size * 0.33),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.amberGlow(0.45),
-                blurRadius: 44,
-                offset: const Offset(0, 16),
-              ),
-            ],
-          ),
-          child: Icon(
-            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            size: size * 0.45,
-            color: AppColors.onAmber,
+    child: Focusable(
+      autofocus: autofocus,
+      onTap: onPressed,
+      builder: (context, state) => Semantics(
+        button: true,
+        label: isPlaying ? 'Pausar' : 'Reproducir',
+        child: FocusRing(
+          visible: state.focused,
+          radius: Radius.circular(size * 0.33),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              gradient: AppColors.amberGradient,
+              borderRadius: BorderRadius.circular(size * 0.33),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.amberGlow(0.45),
+                  blurRadius: 44,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            child: Icon(
+              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: size * 0.45,
+              color: AppColors.onAmber,
+            ),
           ),
         ),
       ),
@@ -257,6 +316,11 @@ class AmberPlayButton extends StatelessWidget {
 }
 
 /// The small amber play affordance that slides in on a channel row's hover.
+///
+/// Used both as a standalone action (the row's dedicated play control) and as
+/// a decorative echo next to a card that is already itself a focus stop — in
+/// the latter case the caller wraps it in `ExcludeFocus` so a D-pad does not
+/// stop twice on the same action.
 class AmberPlayChip extends StatelessWidget {
   const AmberPlayChip({required this.onPressed, this.size = 34, super.key});
 
@@ -264,29 +328,33 @@ class AmberPlayChip extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Reproducir',
-    child: GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: AppColors.amberGradient,
-          borderRadius: BorderRadius.circular(size * 0.32),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.amberGlow(0.40),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Icon(
-          Icons.play_arrow_rounded,
-          size: size * 0.5,
-          color: AppColors.onAmber,
+  Widget build(BuildContext context) => Focusable(
+    onTap: onPressed,
+    builder: (context, state) => Semantics(
+      button: true,
+      label: 'Reproducir',
+      child: FocusRing(
+        visible: state.focused,
+        radius: Radius.circular(size * 0.32),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            gradient: AppColors.amberGradient,
+            borderRadius: BorderRadius.circular(size * 0.32),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.amberGlow(0.40),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.play_arrow_rounded,
+            size: size * 0.5,
+            color: AppColors.onAmber,
+          ),
         ),
       ),
     ),
@@ -294,7 +362,7 @@ class AmberPlayChip extends StatelessWidget {
 }
 
 /// The design's pill filter chip: amber gradient when active, glass at rest.
-class FilterPill extends StatefulWidget {
+class FilterPill extends StatelessWidget {
   const FilterPill({
     required this.label,
     required this.selected,
@@ -311,58 +379,55 @@ class FilterPill extends StatefulWidget {
   final int? count;
 
   @override
-  State<FilterPill> createState() => _FilterPillState();
-}
-
-class _FilterPillState extends State<FilterPill> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = widget.selected;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: widget.label,
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: AppMotion.normal,
-            curve: AppMotion.spatial,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            decoration: BoxDecoration(
-              gradient: selected ? AppColors.amberGradient : null,
+  Widget build(BuildContext context) => Focusable(
+    onTap: onTap,
+    builder: (context, state) => Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: FocusRing(
+        visible: state.focused,
+        radius: AppRadius.pill,
+        child: AnimatedContainer(
+          duration: AppMotion.normal,
+          curve: AppMotion.spatial,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.amberGradient : null,
+            color: selected
+                ? null
+                : (state.active
+                      ? AppColors.glassChipHover
+                      : Colors.white.withValues(alpha: 0.05)),
+            borderRadius: const BorderRadius.all(AppRadius.pill),
+            border: Border.all(
               color: selected
-                  ? null
-                  : (_hovered
-                        ? AppColors.glassChipHover
-                        : Colors.white.withValues(alpha: 0.05)),
-              borderRadius: const BorderRadius.all(AppRadius.pill),
-              border: Border.all(
-                color: selected
-                    ? AppColors.amberLight.withValues(alpha: 0.5)
-                    : AppColors.borderSubtle,
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.amberGlow(0.36),
-                        blurRadius: 26,
-                        offset: const Offset(0, 8),
-                      ),
-                    ]
-                  : null,
+                  ? AppColors.amberLight.withValues(alpha: 0.5)
+                  : AppColors.borderSubtle,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.label,
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.amberGlow(0.36),
+                      blurRadius: 26,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // `Flexible` + a clip: see the note on `AmberButton` — `FocusRing`
+              // insets its child by the ring's border width, which can shave a
+              // couple of pixels off an already snug label during a transient
+              // layout pass. Harmless once settled.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
                   style: AppType.body(
                     size: 14,
                     weight: FontWeight.w500,
@@ -372,25 +437,25 @@ class _FilterPillState extends State<FilterPill> {
                         : Colors.white.withValues(alpha: 0.68),
                   ),
                 ),
-                if (widget.count != null) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    '${widget.count}',
-                    style: AppType.mono(
-                      size: 10,
-                      color: selected
-                          ? AppColors.onAmber.withValues(alpha: 0.65)
-                          : Colors.white.withValues(alpha: 0.35),
-                    ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$count',
+                  style: AppType.mono(
+                    size: 10,
+                    color: selected
+                        ? AppColors.onAmber.withValues(alpha: 0.65)
+                        : Colors.white.withValues(alpha: 0.35),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The smaller monospaced language chip, cyan when active.
@@ -407,14 +472,15 @@ class LanguagePill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    label: 'Idioma $label',
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
+  Widget build(BuildContext context) => Focusable(
+    onTap: onTap,
+    builder: (context, state) => Semantics(
+      button: true,
+      selected: selected,
+      label: 'Idioma $label',
+      child: FocusRing(
+        visible: state.focused,
+        radius: AppRadius.chipSmall,
         child: AnimatedContainer(
           duration: AppMotion.fast,
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
@@ -529,15 +595,17 @@ class SectionHeader extends StatelessWidget {
       ),
       const Spacer(),
       if (trailing != null)
-        MouseRegion(
-          cursor: onTrailingTap == null
-              ? MouseCursor.defer
-              : SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: onTrailingTap,
-            child: MonoLabel(trailing!, size: 11),
+        if (onTrailingTap == null)
+          MonoLabel(trailing!, size: 11)
+        else
+          Focusable(
+            onTap: onTrailingTap!,
+            builder: (context, state) => FocusRing(
+              visible: state.focused,
+              radius: AppRadius.chipSmall,
+              child: MonoLabel(trailing!, size: 11),
+            ),
           ),
-        ),
     ],
   );
 }

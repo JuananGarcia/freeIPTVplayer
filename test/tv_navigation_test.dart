@@ -226,4 +226,58 @@ void main() {
     expect(taps, isNotEmpty);
     expect(taps.single, greaterThan(4), reason: 'focus walked past the fold');
   });
+
+  testWidgets('every section of the shell has reachable focus stops', (
+    tester,
+  ) async {
+    await pumpTv(tester);
+
+    final visited = <int>{};
+    for (var i = 0; i < 30; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final node = FocusManager.instance.primaryFocus;
+      if (node != null) visited.add(identityHashCode(node));
+    }
+
+    // The rail alone has six stops. Anything under ten means whole regions of
+    // the UI cannot be reached with a remote.
+    expect(visited.length, greaterThanOrEqualTo(10));
+  });
+
+  testWidgets('LeadCard exposes "Detalles" as a reachable focus stop', (
+    tester,
+  ) async {
+    // `GhostButton` had no focus node before this task, so a D-pad could
+    // reach "Reproducir" but never "Detalles" next to it — Task 7's
+    // implementer found this gap and correctly left it for this task.
+    var detailsTapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeadCard(
+            title: 'Título',
+            meta: '2024',
+            synopsis: null,
+            artworkUrl: null,
+            onPlay: () {},
+            onDetails: () => detailsTapped = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // First stop: "Reproducir" (AmberButton, already focusable via InkWell).
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    // Second stop: "Detalles" (GhostButton).
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+
+    expect(detailsTapped, isTrue);
+  });
 }
