@@ -23,16 +23,35 @@ class HoverScale extends StatefulWidget {
 
 class _HoverScaleState extends State<HoverScale> {
   bool _hovered = false;
+  bool _focused = false;
+
+  /// Hover and focus produce the same lift: a remote control has no pointer,
+  /// so focus is the only way the card can signal it is the one that will
+  /// respond.
+  bool get _active => _hovered || _focused;
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
+    return FocusableActionDetector(
+      descendantsAreFocusable: true,
+      mouseCursor: SystemMouseCursors.click,
+      onShowHoverHighlight: (value) {
+        if (value != _hovered) setState(() => _hovered = value);
+      },
+      // NOT `onShowFocusHighlight`: it is gated on Flutter's
+      // `FocusHighlightMode`, which starts as `touch` on the Android family
+      // (Android TV and Fire TV included) and only flips to `traditional`
+      // once a keyboard-shaped event is seen — see
+      // FocusableActionDetector's `_canShowHighlight` in
+      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+      // for an autofocused item until some later key press. `onFocusChange`
+      // reports raw focus state, which is what a remote-first UI needs.
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
       child: AnimatedScale(
-        scale: _hovered ? widget.scale : 1.0,
+        scale: _active ? widget.scale : 1.0,
         duration: widget.duration,
         curve: AppMotion.spatial,
         child: widget.child,
@@ -61,16 +80,35 @@ class HoverLift extends StatefulWidget {
 
 class _HoverLiftState extends State<HoverLift> {
   bool _hovered = false;
+  bool _focused = false;
+
+  /// Hover and focus produce the same lift: a remote control has no pointer,
+  /// so focus is the only way the card can signal it is the one that will
+  /// respond.
+  bool get _active => _hovered || _focused;
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
+    return FocusableActionDetector(
+      descendantsAreFocusable: true,
+      mouseCursor: SystemMouseCursors.click,
+      onShowHoverHighlight: (value) {
+        if (value != _hovered) setState(() => _hovered = value);
+      },
+      // NOT `onShowFocusHighlight`: it is gated on Flutter's
+      // `FocusHighlightMode`, which starts as `touch` on the Android family
+      // (Android TV and Fire TV included) and only flips to `traditional`
+      // once a keyboard-shaped event is seen — see
+      // FocusableActionDetector's `_canShowHighlight` in
+      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+      // for an autofocused item until some later key press. `onFocusChange`
+      // reports raw focus state, which is what a remote-first UI needs.
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
       child: AnimatedSlide(
-        offset: Offset(0, _hovered ? widget.offset / 40 : 0),
+        offset: Offset(0, _active ? widget.offset / 40 : 0),
         duration: AppMotion.fast,
         curve: AppMotion.spatial,
         child: widget.child,
@@ -82,8 +120,9 @@ class _HoverLiftState extends State<HoverLift> {
 /// The signature "Continuar viendo" treatment: cards sit rotated in 3D and
 /// straighten out as the pointer approaches.
 ///
-/// On touch platforms the rotation is kept but the hover interaction is not
-/// available, so the cards simply render in their resting perspective.
+/// On touch platforms neither hover nor focus is available, so the cards
+/// simply render in their resting perspective. On a television the D-pad
+/// provides focus, and the cards straighten as the highlight reaches them.
 class SpatialCard extends StatefulWidget {
   const SpatialCard({
     required this.child,
@@ -111,15 +150,35 @@ class SpatialCard extends StatefulWidget {
 
 class _SpatialCardState extends State<SpatialCard> {
   bool _hovered = false;
+  bool _focused = false;
+
+  /// Hover and focus produce the same lift: a remote control has no pointer,
+  /// so focus is the only way the card can signal it is the one that will
+  /// respond.
+  bool get _active => _hovered || _focused;
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.enabled && _hovered;
+    final active = widget.enabled && _active;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
-      onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
+    return FocusableActionDetector(
+      enabled: widget.enabled,
+      descendantsAreFocusable: true,
+      mouseCursor: SystemMouseCursors.click,
+      onShowHoverHighlight: (value) {
+        if (value != _hovered) setState(() => _hovered = value);
+      },
+      // NOT `onShowFocusHighlight`: it is gated on Flutter's
+      // `FocusHighlightMode`, which starts as `touch` on the Android family
+      // (Android TV and Fire TV included) and only flips to `traditional`
+      // once a keyboard-shaped event is seen — see
+      // FocusableActionDetector's `_canShowHighlight` in
+      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
+      // for an autofocused item until some later key press. `onFocusChange`
+      // reports raw focus state, which is what a remote-first UI needs.
+      onFocusChange: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: active ? 1 : 0),
         duration: AppMotion.slow,

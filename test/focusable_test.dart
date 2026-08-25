@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:free_iptv_player/core/widgets/focusable.dart';
+import 'package:free_iptv_player/core/widgets/hover_scale.dart';
 
 void main() {
   /// Two focusables side by side, each reporting its own active state.
@@ -101,5 +102,25 @@ void main() {
     await tester.pump();
 
     expect(taps, isEmpty);
+  });
+
+  testWidgets('HoverScale grows when it receives focus', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HoverScale(child: SizedBox(width: 100, height: 100)),
+      ),
+    );
+    await tester.pump();
+
+    // HoverScale owns its own focus node internally (it takes no
+    // `focusNode`/`autofocus` parameter), so focus is requested on the
+    // nearest `Focus` node found from a context inside the child — which
+    // resolves to HoverScale's own `FocusableActionDetector`.
+    Focus.of(tester.element(find.byType(SizedBox))).requestFocus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final scale = tester.widget<AnimatedScale>(find.byType(AnimatedScale));
+    expect(scale.scale, greaterThan(1.0), reason: 'focus lifts the card');
   });
 }
