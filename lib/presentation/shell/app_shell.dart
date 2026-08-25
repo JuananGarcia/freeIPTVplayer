@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/aura_background.dart';
+import '../providers/platform_providers.dart';
 import '../providers/playlist_providers.dart';
 import '../providers/settings_providers.dart';
 import '../screens/channels/channels_screen.dart';
@@ -33,6 +34,11 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = Breakpoints.of(context);
+    final deviceClass = ref.watch(deviceClassProvider);
+    // A television always gets the rail. Its reported width is unreliable —
+    // density varies between panels and sticks — and the floating bottom tab
+    // bar is unreachable in a ten-foot layout anyway.
+    final usesRail = mode.usesRail || deviceClass.isTv;
     final destination = ref.watch(navigationProvider);
     final playerVisible = ref.watch(playerVisibleProvider);
     final hasNoPlaylists = ref.watch(hasNoPlaylistsProvider);
@@ -55,7 +61,7 @@ class AppShell extends ConsumerWidget {
           children: [
             if (hasNoPlaylists)
               const OnboardingScreen()
-            else if (mode.usesRail)
+            else if (usesRail)
               _RailLayout(destination: destination)
             else
               _CompactLayout(destination: destination),
@@ -86,6 +92,7 @@ class _RailLayout extends ConsumerWidget {
     children: [
       AppRail(
         current: destination,
+        tv: ref.watch(deviceClassProvider).isTv,
         onSelect: (target) =>
             ref.read(navigationProvider.notifier).go(target),
         onSearch: () => showSearchSheet(context),

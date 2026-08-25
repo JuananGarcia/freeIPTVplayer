@@ -6,6 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_mark.dart';
+import '../../core/widgets/focus_ring.dart';
+import '../../core/widgets/focusable.dart';
 import 'app_destination.dart';
 
 /// The 80 px glass sidebar from the desktop artboard.
@@ -17,12 +19,16 @@ class AppRail extends StatelessWidget {
     required this.current,
     required this.onSelect,
     required this.onSearch,
+    this.tv = false,
     super.key,
   });
 
   final AppDestination current;
   final ValueChanged<AppDestination> onSelect;
   final VoidCallback onSearch;
+
+  /// Television emphasis for the focus ring.
+  final bool tv;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -37,43 +43,49 @@ class AppRail extends StatelessWidget {
               right: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
             ),
           ),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              const AppMark(),
-              const SizedBox(height: 20),
-              for (final destination in [
-                AppDestination.home,
-                AppDestination.channels,
-                AppDestination.vod,
-                AppDestination.favorites,
-              ])
-                _RailItem(
-                  destination: destination,
-                  selected: current == destination,
-                  onTap: () => onSelect(destination),
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
+                const AppMark(),
+                const SizedBox(height: 20),
+                for (final destination in [
+                  AppDestination.home,
+                  AppDestination.channels,
+                  AppDestination.vod,
+                  AppDestination.favorites,
+                ])
+                  _RailItem(
+                    destination: destination,
+                    selected: current == destination,
+                    onTap: () => onSelect(destination),
+                    tv: tv,
+                  ),
+                const SizedBox(height: 10),
+                Container(
+                  width: 26,
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.09),
                 ),
-              const SizedBox(height: 10),
-              Container(
-                width: 26,
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.09),
-              ),
-              const SizedBox(height: 10),
-              _RailIcon(
-                icon: Icons.search_rounded,
-                tooltip: 'Buscar',
-                onTap: onSearch,
-              ),
-              _RailItem(
-                destination: AppDestination.settings,
-                selected: current == AppDestination.settings,
-                onTap: () => onSelect(AppDestination.settings),
-              ),
-              const Spacer(),
-              const _RailAvatar(),
-              const SizedBox(height: 22),
-            ],
+                const SizedBox(height: 10),
+                _RailIcon(
+                  icon: Icons.search_rounded,
+                  tooltip: 'Buscar',
+                  onTap: onSearch,
+                  tv: tv,
+                ),
+                _RailItem(
+                  destination: AppDestination.settings,
+                  selected: current == AppDestination.settings,
+                  onTap: () => onSelect(AppDestination.settings),
+                  tv: tv,
+                ),
+                const Spacer(),
+                const _RailAvatar(),
+                const SizedBox(height: 22),
+              ],
+            ),
           ),
         ),
       ),
@@ -86,19 +98,19 @@ class _RailItem extends StatefulWidget {
     required this.destination,
     required this.selected,
     required this.onTap,
+    required this.tv,
   });
 
   final AppDestination destination;
   final bool selected;
   final VoidCallback onTap;
+  final bool tv;
 
   @override
   State<_RailItem> createState() => _RailItemState();
 }
 
 class _RailItemState extends State<_RailItem> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
@@ -112,26 +124,26 @@ class _RailItemState extends State<_RailItem> {
           button: true,
           selected: selected,
           label: widget.destination.label,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() => _hovered = false),
-            child: GestureDetector(
-              onTap: widget.onTap,
-              child: SizedBox(
-                width: 60,
-                height: 48,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedContainer(
+          child: Focusable(
+            onTap: widget.onTap,
+            builder: (context, state) => SizedBox(
+              width: 60,
+              height: 48,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  FocusRing(
+                    visible: state.focused,
+                    radius: AppRadius.navItem,
+                    strong: widget.tv,
+                    child: AnimatedContainer(
                       duration: AppMotion.normal,
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
                         color: selected
                             ? AppColors.glassSelected
-                            : (_hovered
+                            : (state.active
                                   ? Colors.white.withValues(alpha: 0.05)
                                   : Colors.transparent),
                         borderRadius: const BorderRadius.all(
@@ -151,34 +163,31 @@ class _RailItemState extends State<_RailItem> {
                         color: selected
                             ? AppColors.foregroundStrong
                             : Colors.white.withValues(
-                                alpha: _hovered ? 0.7 : 0.42,
+                                alpha: state.active ? 0.7 : 0.42,
                               ),
                       ),
                     ),
-                    // The glowing cyan presence dot on the right edge.
-                    Positioned(
-                      right: 0,
-                      child: AnimatedOpacity(
-                        opacity: selected ? 1 : 0,
-                        duration: AppMotion.normal,
-                        child: Container(
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.cyan,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.cyan,
-                                blurRadius: 12,
-                              ),
-                            ],
-                          ),
+                  ),
+                  // The glowing cyan presence dot on the right edge.
+                  Positioned(
+                    right: 0,
+                    child: AnimatedOpacity(
+                      opacity: selected ? 1 : 0,
+                      duration: AppMotion.normal,
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.cyan,
+                          boxShadow: [
+                            BoxShadow(color: AppColors.cyan, blurRadius: 12),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -193,36 +202,36 @@ class _RailIcon extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    required this.tv,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+  final bool tv;
 
   @override
   State<_RailIcon> createState() => _RailIconState();
 }
 
 class _RailIconState extends State<_RailIcon> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) => Tooltip(
     message: widget.tooltip,
     preferBelow: false,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
+    child: Focusable(
+      onTap: widget.onTap,
+      builder: (context, state) => FocusRing(
+        visible: state.focused,
+        radius: AppRadius.navItem,
+        strong: widget.tv,
         child: SizedBox(
           width: 48,
           height: 48,
           child: Icon(
             widget.icon,
             size: 21,
-            color: Colors.white.withValues(alpha: _hovered ? 0.85 : 0.4),
+            color: Colors.white.withValues(alpha: state.active ? 0.85 : 0.4),
           ),
         ),
       ),
