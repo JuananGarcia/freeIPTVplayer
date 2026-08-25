@@ -33,28 +33,30 @@ class _HoverScaleState extends State<HoverScale> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    return FocusableActionDetector(
-      descendantsAreFocusable: true,
-      mouseCursor: SystemMouseCursors.click,
-      onShowHoverHighlight: (value) {
-        if (value != _hovered) setState(() => _hovered = value);
-      },
-      // NOT `onShowFocusHighlight`: it is gated on Flutter's
-      // `FocusHighlightMode`, which starts as `touch` on the Android family
-      // (Android TV and Fire TV included) and only flips to `traditional`
-      // once a keyboard-shaped event is seen — see
-      // FocusableActionDetector's `_canShowHighlight` in
-      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
-      // for an autofocused item until some later key press. `onFocusChange`
-      // reports raw focus state, which is what a remote-first UI needs.
+    return Focus(
+      // Observe only. This widget wraps content that is itself the focus
+      // stop — a Focusable card, a button — so being a stop as well would
+      // make a D-pad need two presses to move past one element.
+      // FocusableActionDetector cannot do this: its canRequestFocus is not
+      // settable and is unconditionally true in directional navigation mode.
+      canRequestFocus: false,
+      skipTraversal: true,
+      // Invoked with focusNode.hasFocus, which is true when focus is on this
+      // node OR any descendant (focus_scope.dart:686) — which is the
+      // semantics wanted here.
       onFocusChange: (value) {
         if (value != _focused) setState(() => _focused = value);
       },
-      child: AnimatedScale(
-        scale: _active ? widget.scale : 1.0,
-        duration: widget.duration,
-        curve: AppMotion.spatial,
-        child: widget.child,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: AnimatedScale(
+          scale: _active ? widget.scale : 1.0,
+          duration: widget.duration,
+          curve: AppMotion.spatial,
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -90,28 +92,30 @@ class _HoverLiftState extends State<HoverLift> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
-    return FocusableActionDetector(
-      descendantsAreFocusable: true,
-      mouseCursor: SystemMouseCursors.click,
-      onShowHoverHighlight: (value) {
-        if (value != _hovered) setState(() => _hovered = value);
-      },
-      // NOT `onShowFocusHighlight`: it is gated on Flutter's
-      // `FocusHighlightMode`, which starts as `touch` on the Android family
-      // (Android TV and Fire TV included) and only flips to `traditional`
-      // once a keyboard-shaped event is seen — see
-      // FocusableActionDetector's `_canShowHighlight` in
-      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
-      // for an autofocused item until some later key press. `onFocusChange`
-      // reports raw focus state, which is what a remote-first UI needs.
+    return Focus(
+      // Observe only. This widget wraps content that is itself the focus
+      // stop — a Focusable card, a button — so being a stop as well would
+      // make a D-pad need two presses to move past one element.
+      // FocusableActionDetector cannot do this: its canRequestFocus is not
+      // settable and is unconditionally true in directional navigation mode.
+      canRequestFocus: false,
+      skipTraversal: true,
+      // Invoked with focusNode.hasFocus, which is true when focus is on this
+      // node OR any descendant (focus_scope.dart:686) — which is the
+      // semantics wanted here.
       onFocusChange: (value) {
         if (value != _focused) setState(() => _focused = value);
       },
-      child: AnimatedSlide(
-        offset: Offset(0, _active ? widget.offset / 40 : 0),
-        duration: AppMotion.fast,
-        curve: AppMotion.spatial,
-        child: widget.child,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: AnimatedSlide(
+          offset: Offset(0, _active ? widget.offset / 40 : 0),
+          duration: AppMotion.fast,
+          curve: AppMotion.spatial,
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -161,42 +165,43 @@ class _SpatialCardState extends State<SpatialCard> {
   Widget build(BuildContext context) {
     final active = widget.enabled && _active;
 
-    return FocusableActionDetector(
-      enabled: widget.enabled,
-      descendantsAreFocusable: true,
-      mouseCursor: SystemMouseCursors.click,
-      onShowHoverHighlight: (value) {
-        if (value != _hovered) setState(() => _hovered = value);
-      },
-      // NOT `onShowFocusHighlight`: it is gated on Flutter's
-      // `FocusHighlightMode`, which starts as `touch` on the Android family
-      // (Android TV and Fire TV included) and only flips to `traditional`
-      // once a keyboard-shaped event is seen — see
-      // FocusableActionDetector's `_canShowHighlight` in
-      // packages/flutter/lib/src/widgets/actions.dart. It would stay silent
-      // for an autofocused item until some later key press. `onFocusChange`
-      // reports raw focus state, which is what a remote-first UI needs.
+    return Focus(
+      // Observe only. This widget wraps content that is itself the focus
+      // stop — a Focusable card, a button — so being a stop as well would
+      // make a D-pad need two presses to move past one element.
+      // FocusableActionDetector cannot do this: its canRequestFocus is not
+      // settable and is unconditionally true in directional navigation mode.
+      canRequestFocus: false,
+      skipTraversal: true,
+      // Invoked with focusNode.hasFocus, which is true when focus is on this
+      // node OR any descendant (focus_scope.dart:686) — which is the
+      // semantics wanted here.
       onFocusChange: (value) {
         if (value != _focused) setState(() => _focused = value);
       },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: active ? 1 : 0),
-        duration: AppMotion.slow,
-        curve: AppMotion.spatial,
-        builder: (context, t, child) {
-          final matrix = Matrix4.identity()
-            // Perspective: 1400px in the design.
-            ..setEntry(3, 2, 1 / 1400)
-            ..rotateY(widget.rotationY * (1 - t))
-            ..rotateX(widget.rotationX * (1 - t))
-            ..translateByDouble(0, 0, widget.liftZ * t, 1);
-          return Transform(
-            transform: matrix,
-            alignment: Alignment.center,
-            child: child,
-          );
-        },
-        child: widget.child,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: widget.enabled ? (_) => setState(() => _hovered = true) : null,
+        onExit: widget.enabled ? (_) => setState(() => _hovered = false) : null,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: active ? 1 : 0),
+          duration: AppMotion.slow,
+          curve: AppMotion.spatial,
+          builder: (context, t, child) {
+            final matrix = Matrix4.identity()
+              // Perspective: 1400px in the design.
+              ..setEntry(3, 2, 1 / 1400)
+              ..rotateY(widget.rotationY * (1 - t))
+              ..rotateX(widget.rotationX * (1 - t))
+              ..translateByDouble(0, 0, widget.liftZ * t, 1);
+            return Transform(
+              transform: matrix,
+              alignment: Alignment.center,
+              child: child,
+            );
+          },
+          child: widget.child,
+        ),
       ),
     );
   }

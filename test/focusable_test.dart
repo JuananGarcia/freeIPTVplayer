@@ -105,18 +105,21 @@ void main() {
   });
 
   testWidgets('HoverScale grows when it receives focus', (tester) async {
+    // HoverScale's own Focus node is observe-only (canRequestFocus: false),
+    // matching production: HoverScale wraps a real focus stop — a Focusable
+    // card, a button — and merely reacts when focus lands somewhere inside
+    // it. So the child here must itself be focusable, exactly like a real
+    // Focusable descendant would be.
     await tester.pumpWidget(
-      const MaterialApp(
-        home: HoverScale(child: SizedBox(width: 100, height: 100)),
+      MaterialApp(
+        home: HoverScale(
+          child: Focus(
+            autofocus: true,
+            child: const SizedBox(width: 100, height: 100),
+          ),
+        ),
       ),
     );
-    await tester.pump();
-
-    // HoverScale owns its own focus node internally (it takes no
-    // `focusNode`/`autofocus` parameter), so focus is requested on the
-    // nearest `Focus` node found from a context inside the child — which
-    // resolves to HoverScale's own `FocusableActionDetector`.
-    Focus.of(tester.element(find.byType(SizedBox))).requestFocus();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
