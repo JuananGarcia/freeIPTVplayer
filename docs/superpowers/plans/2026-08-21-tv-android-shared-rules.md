@@ -2184,9 +2184,15 @@ y en `build`, sustituyendo el `ListView.separated` actual:
       child: ScrollConfiguration(
         behavior: const _DragScrollBehavior(),
         child: FocusTraversalGroup(
-          // Left/right stays inside the row, up/down leaves it. Without a
-          // group, directional traversal wanders into a neighbouring row's
-          // cards whenever they happen to be geometrically closer.
+          // NOTE: this group does NOT confine D-pad movement. `inDirection`
+          // takes its candidates from `currentNode.nearestScope!
+          // .traversalDescendants` (focus_traversal.dart:1323) — the nearest
+          // FocusScope, not the nearest FocusTraversalGroup. Directional
+          // traversal is purely geometric across the scope, and geometry
+          // already does the right thing: right lands on the next card in the
+          // row, down on the row below. The group earns its place for
+          // `next`/`previous` (Tab) ordering, which IS group-aware.
+
           policy: ReadingOrderTraversalPolicy(),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
@@ -2308,7 +2314,7 @@ Aplica el mismo tratamiento a cada elemento accionable de los once ficheros rest
   `:227`, que es donde viven `HoverLift` y `HoverScale` hoy: la forma correcta es
   `HoverLift(child: Focusable(...))`, no `Focusable(builder: ... HoverLift ...)`.
 - **Un elemento con varias acciones** → deja los sub-controles como paradas de foco y usa `Focus(canRequestFocus: false, skipTraversal: true, onFocusChange: ...)` en el contenedor solo para el resaltado, igual que en `LeadCard` en la Task 7. **No uses `FocusableActionDetector` para esto**: siempre es una parada de foco (su `canRequestFocus` no es configurable), así que el contenedor se convertiría en una segunda parada y el mando necesitaría dos pulsaciones para pasar el elemento.
-- **Diálogos y hojas modales** (`add_playlist_dialog`, `search_sheet`, `track_menu`, `cast_sheet`) → envuelve el contenido en `FocusTraversalGroup` para que el foco no escape al fondo, y pon `autofocus: true` en el primer control. Sin esto, en televisor el usuario abre un diálogo y el D-pad se va a la interfaz de detrás.
+- **Diálogos y hojas modales** (`add_playlist_dialog`, `search_sheet`, `track_menu`, `cast_sheet`) → pon `autofocus: true` en el primer control, y para que el foco no escape al fondo envuelve el contenido en **`FocusScope`**, no en `FocusTraversalGroup`. **Un `FocusTraversalGroup` NO confina el movimiento con flechas**: `inDirection` saca sus candidatos de `currentNode.nearestScope!.traversalDescendants` (`focus_traversal.dart:1323`), es decir del `FocusScope` más cercano. Comprueba primero si el overlay ya se muestra como ruta (`showDialog`, `showModalBottomSheet`): `ModalRoute` instala su propio `FocusScope`, así que en ese caso no hace falta añadir nada y basta con el `autofocus`. Solo los overlays que se pintan en línea en el árbol necesitan el `FocusScope` explícito.
 - **`TextField`** ya es enfocable; no lo envuelvas, añade solo el `FocusRing` si lo necesita visualmente.
 - **`player_controls.dart`** → cada botón de la barra de control (play, pistas, casting, pantalla completa) tiene que ser una parada de foco, o en televisor el D-pad no puede abrir el menú de pistas. Pon `autofocus: true` en el botón de play, para que al despertar los controles el foco caiga donde el usuario espera.
 - **`progress_bar.dart`** → si su arrastre de scrub es gesto puro, **déjalo**. Añade en su lugar una parada de foco que responda a izquierda/derecha, o déjalo fuera del recorrido: en televisor el rebobinado ya está en el D-pad desde la Task 12.
@@ -2335,7 +2341,7 @@ Expected: `No issues found!`
 git add lib/core/widgets/ lib/presentation/ test/tv_navigation_test.dart
 ```
 
-Mensaje: `feat: toda la superficie interactiva es alcanzable con mando` — cuerpo señalando que los únicos `GestureDetector` que quedan son los arrastres de `player_gestures`, y que los diálogos pasan a ser `FocusTraversalGroup` para que el foco no se escape al fondo.
+Mensaje: `feat: toda la superficie interactiva es alcanzable con mando` — cuerpo señalando que los únicos `GestureDetector` que quedan son los arrastres de `player_gestures`, y que los overlays pintados en línea pasan a llevar `FocusScope` —no `FocusTraversalGroup`, que no confina las flechas— para que el foco no se escape al fondo.
 
 ### Task 11: Overscan
 
