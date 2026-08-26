@@ -31,6 +31,16 @@ class HomeScreen extends ConsumerWidget {
     final gutter = gutterFor(mode);
     final compact = mode.isCompact;
     final tvMode = ref.watch(deviceClassProvider).isTv;
+    // `app_shell.dart` forces the rail layout for a television regardless of
+    // width (`usesRail = mode.usesRail || deviceClass.isTv`), so whether
+    // `AppTopBar` is already on screen has to key off that exact signal, not
+    // the raw `compact` breakpoint below — otherwise a narrow-but-forced-rail
+    // television renders this header AND `_RailLayout`'s `AppTopBar` at once.
+    // Content density (hero variant, card widths) stays on `compact` alone:
+    // it exists to fit genuinely available pixels, and a ~640-690 dp
+    // television still needs the denser layout — forcing it off overflows
+    // `HeroCarousel`'s `_WideContent`, which assumes far more width.
+    final usesRail = mode.usesRail || tvMode;
 
     if (data.isLoading) {
       return const Center(
@@ -41,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
     return CustomScrollView(
       slivers: [
         // Mobile has no top bar, so the clock lives at the head of the scroll.
-        if (compact)
+        if (!usesRail)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               gutter,

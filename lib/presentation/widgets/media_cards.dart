@@ -421,14 +421,20 @@ class ResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The non-spatial branch below wraps the card in a `FocusRing`, whose
+    // border is real padding rather than paint-only (see `FocusRing.inset`).
+    // The card is sized to the caller's exact [width] budget, so that inset
+    // has to come back out of the content or the ring would grow the card
+    // past what the carousel laid out for it.
+    final cardWidth = spatial ? width : width - FocusRing.inset;
     final card = SizedBox(
-      width: width,
+      width: cardWidth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            height: width * 0.568,
+            height: cardWidth * 0.568,
             decoration: BoxDecoration(
               borderRadius: const BorderRadius.all(AppRadius.card),
               border: Border.all(color: AppColors.borderStrong),
@@ -447,7 +453,7 @@ class ResumeCard extends StatelessWidget {
                 Artwork(
                   url: progress.artworkUrl,
                   seed: progress.title,
-                  decodeWidth: width.round(),
+                  decodeWidth: cardWidth.round(),
                   placeholderLabel: '[ still 16:9 ]',
                 ),
                 Positioned(
@@ -512,7 +518,14 @@ class ResumeCard extends StatelessWidget {
           )
         : Focusable(
             onTap: onTap,
-            builder: (context, state) => card,
+            // No 3D straightening here (that's what `spatial` opts into), so
+            // the ring is the only way a focused card is distinguishable
+            // from an unfocused one.
+            builder: (context, state) => FocusRing(
+              visible: state.focused,
+              radius: AppRadius.card,
+              child: card,
+            ),
           );
   }
 }

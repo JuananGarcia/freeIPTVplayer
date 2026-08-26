@@ -28,7 +28,12 @@ class VodScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = Breakpoints.of(context);
     final gutter = gutterFor(mode);
-    final compact = mode.isCompact;
+    // `app_shell.dart` forces the rail layout for a television regardless of
+    // width, so this screen's compact branch has to agree with that signal
+    // too: at a narrow-but-forced-rail width, `mode.isCompact` alone would
+    // drop the `LeadCard` entirely (`hasLead` below) and show a touch-only
+    // "Toca para ver los detalles" hint to a remote user.
+    final compact = mode.isCompact && !ref.watch(deviceClassProvider).isTv;
     final rows = ref.watch(vodRowsProvider);
 
     return rows.when(
