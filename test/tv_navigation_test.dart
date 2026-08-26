@@ -31,6 +31,20 @@ http://stream.example.com/laliga.m3u8
 http://stream.example.com/24h.m3u8
 ''';
 
+/// `Focusable` builds a `Focus` widget holding the node that actually
+/// receives focus, but `Tooltip`/`Semantics`/observe-only `Focus`es above it
+/// (see e.g. `ChannelListRow`) have no node of their own — so this picks the
+/// one `Focus` under [ancestor] that owns an explicit node, rather than
+/// assuming a fixed position in the tree. Works for any ancestor finder
+/// (a tooltip, a widget type, ...), which is what lets the arrow-key tests
+/// below seed a starting focus: `inDirection` needs one, since
+/// `DirectionalFocusAction.invoke` calls `primaryFocus!.focusInDirection`.
+FocusNode focusNodeUnder(WidgetTester tester, Finder ancestor) => tester
+    .widgetList<Focus>(find.descendant(of: ancestor, matching: find.byType(Focus)))
+    .map((focus) => focus.focusNode)
+    .whereType<FocusNode>()
+    .first;
+
 void main() {
   // The rendered shell includes a LiveClock, which needs locale data even
   // for the fixed 24h `es_ES` format it uses.
@@ -101,25 +115,8 @@ void main() {
   ) async {
     await pumpTv(tester);
 
-    // `Focusable` builds a `Focus` widget holding the node that actually
-    // receives focus, but `Tooltip`/`Semantics` add their own bare `Focus`
-    // widgets above it with no node of their own — so the search picks the
-    // one `Focus` in the subtree that owns a node, rather than assuming a
-    // fixed position in the tree. Locating it via the tooltip survives
-    // refactors of the rail's internals.
-    FocusNode nodeFor(String tooltip) => tester
-        .widgetList<Focus>(
-          find.descendant(
-            of: find.byTooltip(tooltip),
-            matching: find.byType(Focus),
-          ),
-        )
-        .map((focus) => focus.focusNode)
-        .whereType<FocusNode>()
-        .first;
-
-    final canales = nodeFor('Canales');
-    final cine = nodeFor('Cine');
+    final canales = focusNodeUnder(tester, find.byTooltip('Canales'));
+    final cine = focusNodeUnder(tester, find.byTooltip('Cine'));
 
     canales.requestFocus();
     await tester.pump();
