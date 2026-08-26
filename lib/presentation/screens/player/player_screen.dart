@@ -6,18 +6,23 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
+import '../../providers/platform_providers.dart';
 import '../../providers/player_providers.dart';
 import '../../shell/navigation_provider.dart';
+import 'player_action.dart';
 import 'widgets/player_controls.dart';
 import 'widgets/player_gestures.dart';
 
 /// The fullscreen player overlay.
 ///
-/// Input handling differs by platform, as the brief requires:
+/// Input handling differs by device class:
 ///  * **Desktop** — arrow keys seek and change volume, space toggles play,
 ///    F / Escape handle fullscreen, and the mouse wakes the chrome.
 ///  * **Mobile** — vertical drags on the right half change volume and on the
 ///    left half change brightness, horizontal drags scrub, double-tap skips.
+///  * **Television** — the D-pad seeks left and right and the centre toggles
+///    play; up and down are left to focus traversal so the on-screen controls
+///    stay reachable. BACK is handled by the shell, not here.
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
 
@@ -57,34 +62,37 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       return KeyEventResult.ignored;
     }
 
+    final action = playerActionFor(
+      event.logicalKey,
+      deviceClass: ref.read(deviceClassProvider),
+    );
+    if (action == null) return KeyEventResult.ignored;
+
     final controller = ref.read(playerControllerProvider.notifier);
     controller.wake();
 
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.space:
-      case LogicalKeyboardKey.mediaPlayPause:
+    switch (action) {
+      case PlayerAction.togglePlay:
         controller.togglePlay();
-      case LogicalKeyboardKey.arrowRight:
+      case PlayerAction.forward:
         controller.skip(const Duration(seconds: 10));
-      case LogicalKeyboardKey.arrowLeft:
+      case PlayerAction.back:
         controller.skip(const Duration(seconds: -10));
-      case LogicalKeyboardKey.arrowUp:
+      case PlayerAction.volumeUp:
         controller.adjustVolume(5);
-      case LogicalKeyboardKey.arrowDown:
+      case PlayerAction.volumeDown:
         controller.adjustVolume(-5);
-      case LogicalKeyboardKey.keyF:
+      case PlayerAction.toggleMute:
+        final volume = ref.read(playerControllerProvider).volume;
+        controller.setVolume(volume > 0 ? 0 : 100);
+      case PlayerAction.toggleFullscreen:
         controller.toggleFullscreen();
-      case LogicalKeyboardKey.escape:
+      case PlayerAction.close:
         if (ref.read(playerControllerProvider).isFullscreen) {
           controller.setFullscreen(false);
         } else {
           _close();
         }
-      case LogicalKeyboardKey.keyM:
-        final volume = ref.read(playerControllerProvider).volume;
-        controller.setVolume(volume > 0 ? 0 : 100);
-      default:
-        return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
   }
