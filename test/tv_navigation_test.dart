@@ -14,8 +14,10 @@ import 'package:free_iptv_player/domain/repositories/playlist_repository.dart';
 import 'package:free_iptv_player/presentation/providers/platform_providers.dart';
 import 'package:free_iptv_player/presentation/providers/repository_providers.dart';
 import 'package:free_iptv_player/presentation/screens/channels/widgets/channel_row.dart';
+import 'package:free_iptv_player/presentation/shell/app_destination.dart';
 import 'package:free_iptv_player/presentation/shell/app_rail.dart';
 import 'package:free_iptv_player/presentation/shell/app_shell.dart';
+import 'package:free_iptv_player/presentation/shell/navigation_provider.dart';
 import 'package:free_iptv_player/presentation/widgets/carousel_row.dart';
 import 'package:free_iptv_player/presentation/widgets/media_cards.dart';
 import 'package:free_iptv_player/core/widgets/tv_safe_area.dart';
@@ -399,5 +401,27 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('BACK returns to Inicio instead of leaving the app', (
+    tester,
+  ) async {
+    final container = await pumpTv(tester);
+
+    await tester.tap(find.byTooltip('Canales'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(container.read(navigationProvider), AppDestination.channels);
+
+    // The system back gesture, as the framework delivers it.
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/navigation',
+      const JSONMethodCodec().encodeMethodCall(const MethodCall('popRoute')),
+      (_) {},
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(container.read(navigationProvider), AppDestination.home);
   });
 }

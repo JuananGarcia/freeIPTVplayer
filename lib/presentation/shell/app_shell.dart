@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -6,6 +7,7 @@ import '../../core/utils/responsive.dart';
 import '../../core/widgets/aura_background.dart';
 import '../../core/widgets/tv_safe_area.dart';
 import '../providers/platform_providers.dart';
+import '../providers/player_providers.dart';
 import '../providers/playlist_providers.dart';
 import '../providers/settings_providers.dart';
 import '../screens/channels/channels_screen.dart';
@@ -55,32 +57,61 @@ class AppShell extends ConsumerWidget {
       }
     });
 
-    return Scaffold(
-      body: AuraBackground(
-        animate: !playerVisible,
-        child: Stack(
-          children: [
-            TvSafeArea(
-              enabled: deviceClass.isTv,
-              child: hasNoPlaylists
-                  ? const OnboardingScreen()
-                  : usesRail
-                  ? _RailLayout(destination: destination)
-                  : _CompactLayout(destination: destination),
-            ),
+    return PopScope(
+      // The app has no router: the shell is one screen with a layered player,
+      // so the framework has nothing to pop and BACK would leave the app
+      // outright. Every level of "back" is therefore handled here.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
 
-            // The player covers everything, navigation included, and
-            // deliberately ignores the overscan margin: video fills the
-            // panel.
-            IgnorePointer(
-              ignoring: !playerVisible,
-              child: AnimatedOpacity(
-                opacity: playerVisible ? 1 : 0,
-                duration: AppMotion.normal,
-                child: playerVisible ? const PlayerScreen() : const SizedBox(),
+        // 1. The player is layered over everything: close it first.
+        if (ref.read(playerVisibleProvider)) {
+          ref.read(playerControllerProvider.notifier).close();
+          ref.read(playerVisibleProvider.notifier).hide();
+          return;
+        }
+
+        // 2. Anywhere but home returns home, which is what a television
+        //    viewer expects from BACK.
+        if (ref.read(navigationProvider) != AppDestination.home) {
+          ref.read(navigationProvider.notifier).go(AppDestination.home);
+          return;
+        }
+
+        // 3. Already home: leave. On Android this backgrounds the app and
+        //    returns to the launcher.
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: AuraBackground(
+          animate: !playerVisible,
+          child: Stack(
+            children: [
+              TvSafeArea(
+                enabled: deviceClass.isTv,
+                child: hasNoPlaylists
+                    ? const OnboardingScreen()
+                    : usesRail
+                    ? _RailLayout(destination: destination)
+                    : _CompactLayout(destination: destination),
               ),
-            ),
-          ],
+
+              // The player covers everything, navigation included, and
+              // deliberately ignores the overscan margin: video fills the
+              // panel.
+              IgnorePointer(
+                ignoring: !playerVisible,
+                child: AnimatedOpacity(
+                  opacity: playerVisible ? 1 : 0,
+                  duration: AppMotion.normal,
+                  child: playerVisible
+                      ? const PlayerScreen()
+                      : const SizedBox(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
