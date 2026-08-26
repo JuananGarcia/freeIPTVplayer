@@ -8,6 +8,7 @@ import '../../../../core/utils/duration_format.dart';
 import '../../../../core/widgets/glass_surface.dart';
 import '../../../../core/widgets/progress_bar.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../providers/platform_providers.dart';
 import '../../../providers/player_providers.dart';
 import 'cast_sheet.dart';
 import 'track_menu.dart';
@@ -117,6 +118,10 @@ class _TransportBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(playerControllerProvider.notifier);
+    // Only a television autofocuses a control. Desktop and mobile drive the
+    // player from `PlayerScreen`'s key handler with nothing visibly focused,
+    // and `PlayerScreen` parks focus on its own scope there instead.
+    final tv = ref.watch(deviceClassProvider).isTv;
 
     return GlassSurface(
       radius: AppRadius.surface,
@@ -141,9 +146,9 @@ class _TransportBar extends ConsumerWidget {
           _ScrubRow(state: state, compact: compact),
           SizedBox(height: compact ? 16 : 18),
           if (compact)
-            _CompactTransport(state: state, controller: controller)
+            _CompactTransport(state: state, controller: controller, tv: tv)
           else
-            _WideTransport(state: state, controller: controller),
+            _WideTransport(state: state, controller: controller, tv: tv),
         ],
       ),
     );
@@ -231,10 +236,15 @@ class _ScrubRow extends ConsumerWidget {
 }
 
 class _WideTransport extends StatelessWidget {
-  const _WideTransport({required this.state, required this.controller});
+  const _WideTransport({
+    required this.state,
+    required this.controller,
+    required this.tv,
+  });
 
   final PlayerState state;
   final PlayerController controller;
+  final bool tv;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -251,8 +261,9 @@ class _WideTransport extends StatelessWidget {
         isPlaying: state.isPlaying,
         onPressed: controller.togglePlay,
         // The one control a remote user expects to find focus on when the
-        // chrome wakes up.
-        autofocus: true,
+        // player opens, and the anchor directional traversal needs: a node
+        // with a real rect in the middle of the transport bar.
+        autofocus: tv,
       ),
       const SizedBox(width: 12),
       GlassIconButton(
@@ -298,10 +309,15 @@ class _WideTransport extends StatelessWidget {
 }
 
 class _CompactTransport extends StatelessWidget {
-  const _CompactTransport({required this.state, required this.controller});
+  const _CompactTransport({
+    required this.state,
+    required this.controller,
+    required this.tv,
+  });
 
   final PlayerState state;
   final PlayerController controller;
+  final bool tv;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -320,7 +336,7 @@ class _CompactTransport extends StatelessWidget {
         isPlaying: state.isPlaying,
         size: 58,
         onPressed: controller.togglePlay,
-        autofocus: true,
+        autofocus: tv,
       ),
       const SizedBox(width: 22),
       GlassIconButton(

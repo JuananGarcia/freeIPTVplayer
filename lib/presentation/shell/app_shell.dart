@@ -95,13 +95,21 @@ class AppShell extends ConsumerWidget {
           animate: !playerVisible,
           child: Stack(
             children: [
-              TvSafeArea(
-                enabled: deviceClass.isTv,
-                child: hasNoPlaylists
-                    ? const OnboardingScreen()
-                    : usesRail
-                    ? _RailLayout(destination: destination)
-                    : _CompactLayout(destination: destination),
+              // The player is a sibling here, not a route, so it shares one
+              // `FocusScope` with everything behind it. `PlayerScreen`
+              // installs its own scope to keep its D-pad in; this keeps the
+              // shell's rail items and cards from being focusable at all while
+              // the video is up.
+              ExcludeFocus(
+                excluding: playerVisible,
+                child: TvSafeArea(
+                  enabled: deviceClass.isTv,
+                  child: hasNoPlaylists
+                      ? const OnboardingScreen()
+                      : usesRail
+                      ? _RailLayout(destination: destination)
+                      : _CompactLayout(destination: destination),
+                ),
               ),
 
               // The player covers everything, navigation included, and

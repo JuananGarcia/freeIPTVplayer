@@ -20,9 +20,12 @@ import 'widgets/player_gestures.dart';
 ///    F / Escape handle fullscreen, and the mouse wakes the chrome.
 ///  * **Mobile** — vertical drags on the right half change volume and on the
 ///    left half change brightness, horizontal drags scrub, double-tap skips.
-///  * **Television** — the D-pad seeks left and right and the centre toggles
-///    play; up and down are left to focus traversal so the on-screen controls
-///    stay reachable. BACK is handled by the shell, not here.
+///  * **Television** — while the chrome is hidden the D-pad drives playback:
+///    left and right seek, the centre toggles play, and up or down wakes the
+///    controls. Once the chrome is up and one of its buttons holds focus the
+///    whole D-pad belongs to that button, so the transport bar, the track
+///    menu, the cast button, fullscreen and close are all reachable. The
+///    dedicated media keys seek either way. BACK is handled by the shell.
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
 
@@ -31,7 +34,21 @@ class PlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
-  final FocusNode _focusNode = FocusNode(debugLabel: 'player');
+  /// The player's own focus scope.
+  ///
+  /// The player is a sibling in the shell's `Stack`, not a route, so nothing
+  /// installs a scope for it the way a `ModalRoute` does for the search sheet,
+  /// the cast sheet and the track menu. Without one, directional traversal
+  /// would draw its candidates from the shell's scope — `inDirection` reads
+  /// `nearestScope.traversalDescendants` (focus_traversal.dart:1323) — and the
+  /// D-pad would walk into the section behind the video.
+  ///
+  /// It also carries [_onKey]. A scope node stays in the primary focus'
+  /// ancestor chain even when it is itself the primary focus, which is where
+  /// focus parks whenever the chrome is hidden and [ExcludeFocus] has made its
+  /// controls unfocusable — so the remote never goes dead.
+  final FocusScopeNode _scopeNode = FocusScopeNode(debugLabel: 'player');
+
   late final VideoController _videoController;
 
   @override
@@ -40,15 +57,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _videoController = VideoController(
       ref.read(playerControllerProvider.notifier).player,
     );
-    // Keyboard shortcuts only work while the player owns focus.
+    // Shortcuts only work while the player owns focus. On a television
+    // `AmberPlayButton` claims it (it carries `autofocus`), which gives
+    // directional traversal a real anchor with a real rect; everywhere else
+    // nothing in the chrome does. Park focus on the scope itself when nothing
+    // has, so `_onKey` is always in the primary focus' ancestor chain.
+    //
+    // This does not fight the autofocus: `FocusManager.applyFocusChangesIfNeeded`
+    // drains `_pendingAutofocuses` after this callback has run, and the
+    // autofocus request then overrides `_markedForFocus` (verified in
+    // test/player_focus_test.dart).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
+      if (mounted && !_scopeNode.hasFocus) _scopeNode.requestScopeFocus();
     });
   }
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    _scopeNode.dispose();
     super.dispose();
   }
 
@@ -62,16 +88,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       return KeyEventResult.ignored;
     }
 
-    final action = playerActionFor(
+    final controller = ref.read(playerControllerProvider.notifier);
+
+    final resolution = resolvePlayerKey(
       event.logicalKey,
       deviceClass: ref.read(deviceClassProvider),
+      controlsVisible: ref.read(playerControllerProvider).controlsVisible,
+      // `_onKey` only ever runs for focus inside this scope, so the scope
+      // holding primary focus itself is exactly the case where no control does.
+      chromeHasFocus: !_scopeNode.hasPrimaryFocus,
     );
-    if (action == null) return KeyEventResult.ignored;
 
-    final controller = ref.read(playerControllerProvider.notifier);
+    switch (resolution.disposition) {
+      case PlayerKeyDisposition.release:
+        return KeyEventResult.ignored;
+      case PlayerKeyDisposition.wakeChrome:
+        controller.wake();
+        return KeyEventResult.handled;
+      case PlayerKeyDisposition.command:
+        break;
+    }
+
     controller.wake();
 
-    switch (action) {
+    switch (resolution.action!) {
       case PlayerAction.togglePlay:
         controller.togglePlay();
       case PlayerAction.forward:
@@ -103,10 +143,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final controller = ref.read(playerControllerProvider.notifier);
     final compact = Breakpoints.of(context).isCompact;
 
-    return Focus(
-      focusNode: _focusNode,
+    return FocusScope(
+      node: _scopeNode,
       onKeyEvent: _onKey,
-      autofocus: true,
       child: MouseRegion(
         // Any pointer movement brings the chrome back.
         onHover: (_) => controller.wake(),
@@ -163,10 +202,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     offset: Offset(0, state.controlsVisible ? 0 : 0.02),
                     duration: const Duration(milliseconds: 400),
                     curve: AppMotion.spatial,
-                    child: PlayerControls(
-                      state: state,
-                      compact: compact,
-                      onClose: _close,
+                    // `IgnorePointer` above only stops pointers. Without this
+                    // the D-pad would move focus onto invisible buttons, with
+                    // no highlight anywhere on screen.
+                    child: ExcludeFocus(
+                      excluding: !state.controlsVisible,
+                      child: PlayerControls(
+                        state: state,
+                        compact: compact,
+                        onClose: _close,
+                      ),
                     ),
                   ),
                 ),
