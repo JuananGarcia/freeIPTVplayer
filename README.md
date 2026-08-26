@@ -95,6 +95,66 @@ la instalación caduca a los siete días y hay que volver a desplegarla.
 
 ---
 
+## Instalación en televisores
+
+### Android TV, Google TV, Fire TV y Fire TV Stick
+
+Soportado. Descarga el APK de tu arquitectura desde Releases (`arm64-v8a`
+para la mayoría de televisores, `armeabi-v7a` para los Fire TV Stick más
+antiguos) e instálalo por sideload:
+
+```bash
+adb connect <ip-del-televisor>:5555
+adb install app-arm64-v8a-release.apk
+```
+
+Antes de conectar por ADB hay que activar la depuración en el televisor:
+
+- **Fire TV**: *Ajustes → Mi Fire TV → Opciones de desarrollador → Depuración
+  ADB*. Si ese menú no aparece, entra primero en *Ajustes → Mi Fire TV →
+  Acerca de* y pulsa el nombre del dispositivo siete veces para revelarlo.
+- **Android TV / Google TV**: *Ajustes → Sistema → Acerca de → Compilación*
+  pulsado siete veces para desbloquear *Opciones de desarrollador*, y luego
+  *Opciones de desarrollador → Depuración por USB* (algunos fabricantes la
+  llaman *Depuración de red* o ya la muestran como *Depuración ADB*).
+
+La aplicación se maneja **entera con el mando**: el D-pad mueve el foco, el
+botón central reproduce y BACK cierra el reproductor — BACK en Inicio sí sale
+de la app.
+
+> [!WARNING]
+> **El Fire TV Stick de 2ª generación no está soportado**: usa Fire OS 5
+> (API 22), por debajo del `minSdk` de la aplicación.
+
+### Apple TV, Samsung y LG
+
+**No soportados por esta aplicación**: Flutter no compila para tvOS, Tizen ni
+webOS. Hay clientes nativos diseñados para esas plataformas pero todavía sin
+construir — ver
+[`docs/superpowers/specs/2026-08-21-tv-platforms-design.md`](docs/superpowers/specs/2026-08-21-tv-platforms-design.md).
+
+Mientras tanto, para un Apple TV puedes usar el AirPlay integrado desde la
+versión de iOS o macOS — ver [Enviar a la tele](#enviar-a-la-tele).
+
+### Caducidad del sideload
+
+Ninguna de estas vías pasa por una tienda de aplicaciones, así que cada
+plataforma impone su propia caducidad. Es una propiedad de cada sistema
+operativo, no algo que este proyecto pueda resolver:
+
+| Sistema | Vía | Caducidad |
+|---|---|---|
+| Android TV, Fire TV | sideload del APK | ninguna |
+| Apple TV | sideload con Xcode | 7 días con cuenta gratuita, 1 año con cuenta de pago (99 €/año) |
+| Samsung Tizen | Developer Mode + certificado Samsung | unos 90 días; hay que reinstalar |
+| LG webOS | app Developer Mode de la LG Content Store | la sesión caduca y se renueva a mano |
+
+Apple TV, Samsung y LG aparecen en la tabla porque forman parte del diseño en
+preparación citado arriba; hoy mismo no hay ningún cliente nativo que
+instalar en ellos.
+
+---
+
 ## Compilar desde el código fuente
 
 Funciona en las cinco plataformas y es la vía recomendada mientras no haya
@@ -145,13 +205,24 @@ dart run build_runner build --delete-conflicting-outputs
 ### Generar el ejecutable de distribución
 
 ```bash
-flutter build windows --release   # build/windows/x64/runner/Release/
-flutter build macos   --release   # build/macos/Build/Products/Release/
-flutter build apk     --release   # build/app/outputs/flutter-apk/
+flutter build windows --release                    # build/windows/x64/runner/Release/
+flutter build macos   --release                    # build/macos/Build/Products/Release/
+flutter build apk     --release --split-per-abi     # build/app/outputs/flutter-apk/
 ```
 
 En iOS hay que firmar: abre `ios/Runner.xcworkspace` en Xcode, elige tu equipo
 en *Signing & Capabilities* y compila desde ahí.
+
+En Android, `--split-per-abi` genera un APK por arquitectura en vez de uno
+universal con las bibliotecas nativas de `media_kit` para todas a la vez —
+importa porque los Fire TV Stick son `armeabi-v7a` o `arm64-v8a` y descargar
+de más no aporta nada en un sideload:
+
+| APK | Tamaño |
+|---|---|
+| `app-armeabi-v7a-release.apk` | 32,3 MB |
+| `app-arm64-v8a-release.apk` | 35,2 MB |
+| `app-x86_64-release.apk` | 40,0 MB |
 
 ### macOS: instalación en un solo paso
 
