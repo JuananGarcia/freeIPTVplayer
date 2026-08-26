@@ -6,11 +6,28 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- SSDP discovery of DLNA televisions uses UDP multicast. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Television support. Every one of these is required="false" on
+         purpose: the same APK serves phones, and a required feature would
+         make Google Play hide the app from them. -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false"/>
+    <uses-feature
+        android:name="amazon.hardware.fire_tv"
+        android:required="false"/>
+    <!-- Televisions have no touchscreen and Fire TV sticks no microphone. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false"/>
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false"/>
     <application
         android:usesCleartextTraffic="true"
         android:label="Free IPTV Player"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -31,6 +48,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Makes the app appear in the Android TV / Fire TV launcher.
+                 The LAUNCHER filter above still serves phones. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
