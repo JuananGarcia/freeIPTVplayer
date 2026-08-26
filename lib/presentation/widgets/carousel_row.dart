@@ -49,14 +49,21 @@ class CarouselRow extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: padding,
             clipBehavior: Clip.none,
-            // Focus cannot reach a child a lazy list has never built. Extra
-            // screens of cards are kept alive on television so a D-pad press
-            // always has somewhere to land.
+            // Focus cannot reach a child a lazy list has never built, and
+            // `Scrollable.ensureVisible` only has to have the *next* card
+            // built before a single D-pad press runs. The widest real stride
+            // in this app is `LeadCard`'s 470 px width + its 20 px gap =
+            // 490 px; 1000 keeps roughly a 2x margin over that on both sides
+            // without holding onto the ~14-card margin 3000 gave, which is
+            // more `Artwork` decodes than any single next-card step needs —
+            // six `CarouselRow`s can be alive at once (home, favorites, vod),
+            // each with its own decoded margin. A Fire TV Stick, the weakest
+            // supported device, cannot afford that.
             //
             // If this becomes the bottleneck with very long rows, the fix is
             // for this widget to track its own focused index and drive the
             // ScrollController — see the plan's risk note.
-            cacheExtent: tvMode ? 3000 : null,
+            cacheExtent: tvMode ? 1000 : null,
             itemCount: itemCount,
             separatorBuilder: (context, _) => SizedBox(width: gap),
             itemBuilder: itemBuilder,
