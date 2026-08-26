@@ -125,6 +125,13 @@ class _RailItemState extends State<_RailItem> {
   Widget build(BuildContext context) {
     final selected = widget.selected;
 
+    // `FocusRing`'s border is real outward padding rather than paint (see
+    // [FocusRing.borderWidth]), so the slot has to be as tall as the square
+    // plus the ring. Under a bare 48 the `Stack`'s loosened height cap
+    // squeezed the design's 48 x 48 rounded square down to 48 x 45 — 48 x 43
+    // with the thicker television ring.
+    final ringInset = widget.tv ? FocusRing.strongInset : FocusRing.inset;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Tooltip(
@@ -138,8 +145,14 @@ class _RailItemState extends State<_RailItem> {
             onTap: widget.onTap,
             builder: (context, state) => SizedBox(
               width: 60,
-              height: 48,
+              height: 48 + ringInset,
+              // `Clip.none`: a `Stack` clips to its own bounds by default
+              // (basic.dart:4709), which cut away nearly all of the strong
+              // ring's halo — and that halo is the only thing that makes focus
+              // legible at three metres, which is exactly the surface a remote
+              // user visits most.
               child: Stack(
+                clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
                   FocusRing(

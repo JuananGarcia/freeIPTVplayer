@@ -13,12 +13,11 @@ import '../../../providers/platform_providers.dart';
 import '../../../widgets/carousel_row.dart';
 import '../home_view_model.dart';
 
-/// `FocusRing`'s non-strong border width (1.5) on both sides: a
-/// `BoxDecoration`'s `padding` getter returns `border.dimensions`, so
-/// `Container`/`AnimatedContainer` treat a border as real outward padding,
-/// not paint-only decoration. Anything sized to an exact external budget
-/// (like `_EventCard`'s image area, below) has to give this back.
-const _focusRingInset = 3.0;
+/// What `FocusRing` takes off its child on each axis. See
+/// [FocusRing.borderWidth] for why a border is real padding here; anything
+/// sized to an exact external budget (like `_EventCard`'s image area, below)
+/// has to give it back.
+const _focusRingInset = FocusRing.inset;
 
 /// "Deportes en directo" — the ranked live sports channels, one tap from air.
 class LiveSportsRow extends ConsumerWidget {
@@ -107,7 +106,7 @@ class _EventCard extends StatelessWidget {
                 radius: AppRadius.card,
                 // `height - _focusRingInset`: `BoxDecoration.padding`
                 // returns `border.dimensions`, so `FocusRing`'s own
-                // `Container` really does add its (non-strong, 1.5 px)
+                // `Container` really does add its (non-strong)
                 // border as outward padding around its child rather than
                 // just painting over it. `CarouselRow` gives this card a
                 // fixed slot (`cardWidth * 0.44 + 74`, computed in the

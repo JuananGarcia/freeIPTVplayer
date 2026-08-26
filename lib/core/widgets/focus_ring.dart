@@ -25,6 +25,30 @@ class FocusRing extends StatelessWidget {
   /// Television emphasis: thicker, opaque, with a halo.
   final bool strong;
 
+  /// The border width of a normal ring.
+  ///
+  /// Public because the border is not paint-only: a `BoxDecoration`'s `padding`
+  /// getter returns `border.dimensions` (box_decoration.dart:220), so the
+  /// `AnimatedContainer` below treats it as real outward padding — and it is
+  /// unconditional, transparent rather than absent when [visible] is false, so
+  /// the inset is always there. Anything sized to an exact external budget has
+  /// to give [inset] back, and callers that must not shrink have to put the
+  /// ring outside the box that owns the size.
+  static const double borderWidth = 1.5;
+
+  /// The border width of a [strong] ring.
+  static const double strongBorderWidth = 2.5;
+
+  /// What a normal ring takes off each axis of its child.
+  static const double inset = borderWidth * 2;
+
+  /// What a [strong] ring takes off each axis of its child.
+  static const double strongInset = strongBorderWidth * 2;
+
+  /// The halo's blur radius, and so roughly how far it paints outside the
+  /// border. Any ancestor clip closer than this cuts it off.
+  static const double haloBlur = 18;
+
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: AppMotion.fast,
@@ -35,13 +59,13 @@ class FocusRing extends StatelessWidget {
         color: visible
             ? (strong ? AppColors.amberLight : AppColors.borderStrong)
             : Colors.transparent,
-        width: strong ? 2.5 : 1.5,
+        width: strong ? strongBorderWidth : borderWidth,
       ),
       boxShadow: visible && strong
           ? [
               BoxShadow(
                 color: AppColors.amberLight.withValues(alpha: 0.4),
-                blurRadius: 18,
+                blurRadius: haloBlur,
                 spreadRadius: 1,
               ),
             ]

@@ -20,6 +20,7 @@ import 'package:free_iptv_player/presentation/shell/app_shell.dart';
 import 'package:free_iptv_player/presentation/shell/navigation_provider.dart';
 import 'package:free_iptv_player/presentation/widgets/carousel_row.dart';
 import 'package:free_iptv_player/presentation/widgets/media_cards.dart';
+import 'package:free_iptv_player/core/widgets/focus_ring.dart';
 import 'package:free_iptv_player/core/widgets/tv_safe_area.dart';
 
 const _playlist = '''
@@ -153,6 +154,38 @@ void main() {
       leftTheRail,
       isTrue,
       reason: 'expected focus to move past AppRail into the content area',
+    );
+  });
+
+  testWidgets('the rail item keeps its 48 x 48 square under the focus ring', (
+    tester,
+  ) async {
+    // `FocusRing`'s border is not paint-only — `BoxDecoration.padding` returns
+    // `border.dimensions` (box_decoration.dart:220) — and it is unconditional,
+    // transparent rather than absent when unfocused. Inside a `Stack` capped at
+    // 48 dp that turned the design's square into 48 x 43 on a television,
+    // focused or not.
+    await pumpTv(tester);
+
+    final sizes = tester
+        .widgetList<AnimatedContainer>(
+          find.descendant(
+            of: find.byTooltip('Canales'),
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .map((widget) => tester.getSize(find.byWidget(widget)))
+        .toList();
+
+    expect(
+      sizes,
+      contains(const Size(48, 48)),
+      reason: 'the rounded square must not be squeezed by the ring',
+    );
+    // And the ring around it is the square plus its own border on both sides.
+    expect(
+      sizes,
+      contains(const Size(48 + FocusRing.strongInset, 48 + FocusRing.strongInset)),
     );
   });
 
