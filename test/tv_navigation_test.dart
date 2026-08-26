@@ -278,17 +278,64 @@ void main() {
   ) async {
     await pumpTv(tester);
 
+    // A remote sends arrows, not Tab — `inDirection` is purely geometric and
+    // draws its candidates from the nearest `FocusScope`'s
+    // `traversalDescendants` (focus_traversal.dart:1323), a code path
+    // `FocusTraversalGroup` does not confine, unlike group-aware Tab
+    // traversal. So the sweep has to move with arrows to be evidence about
+    // what a remote can reach, and it has to use more than one direction —
+    // a real remote moves down, right, up and left.
+    focusNodeUnder(tester, find.byTooltip('Canales')).requestFocus();
+    await tester.pump();
+
     final visited = <int>{};
-    for (var i = 0; i < 30; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    // Walks down the rail (Cine, Favoritos, Buscar, Ajustes), drops into the
+    // content column, then works the hero band (its "Ver ahora"/"Detalles"
+    // buttons and pagination dots) with right/down/up before climbing back
+    // up the rail past the seed to Home. `directionalTraversalEdgeBehavior`
+    // defaults to `TraversalEdgeBehavior.stop` (focus_manager.dart:1361), so
+    // presses past an edge are harmless no-ops that simply hold position —
+    // several are kept here on purpose, the way a remote user overshooting
+    // a list edge would.
+    final sequence = [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+    ];
+    for (final key in sequence) {
+      await tester.sendKeyEvent(key);
       await tester.pump();
       final node = FocusManager.instance.primaryFocus;
       if (node != null) visited.add(identityHashCode(node));
     }
 
-    // The rail alone has six stops. Anything under ten means whole regions of
-    // the UI cannot be reached with a remote.
-    expect(visited.length, greaterThanOrEqualTo(10));
+    // Observed with this exact fixture and path: 11 distinct stops (the
+    // rail's Home/Cine/Favoritos/Buscar/Ajustes plus the seeded Canales,
+    // the hero's "Ver ahora"/"Detalles" buttons and its two pagination
+    // dots, and the single live-sports card this playlist produces) — every
+    // focusable thing this screen renders for this fixture, confirmed by
+    // walking it directly rather than assuming a fixed number. If a future
+    // change makes some of that unreachable, this threshold must NOT be
+    // lowered to compensate — that reintroduces exactly the blind spot this
+    // test exists to close. Instead, treat the drop as a bug report.
+    expect(visited.length, greaterThanOrEqualTo(11));
   });
 
   testWidgets('LeadCard exposes "Detalles" as a reachable focus stop', (
@@ -315,11 +362,18 @@ void main() {
     );
     await tester.pump();
 
-    // First stop: "Reproducir" (AmberButton, already focusable via InkWell).
+    // First stop: "Reproducir" (AmberButton). It focuses via a bare
+    // `InkWell`, which creates its own internal FocusNode rather than
+    // exposing one through a `Focus.focusNode` the way `Focusable` does, so
+    // `focusNodeUnder` has nothing to call `requestFocus()` on here — Tab is
+    // the only way to seed this test, not a stand-in for what is actually
+    // being verified below.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    // Second stop: "Detalles" (GhostButton).
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    // Second stop: "Detalles" (GhostButton), reached with an arrow — this is
+    // the real assertion: "Reproducir" and "Detalles" sit side by side in a
+    // `Row`, so a D-pad user would reach it with arrowRight, not Tab.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
