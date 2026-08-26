@@ -75,8 +75,17 @@ void main() {
   testWidgets('a television uses the rail even at a compact width', (
     tester,
   ) async {
-    // 640x480 would fall to `compact` and get the phone tab bar, which is
-    // unreachable with a remote.
+    // 690 dp is deliberately below the `medium` breakpoint of 700
+    // (core/utils/responsive.dart), so width alone would put this in
+    // `compact` and hand it the floating phone tab bar — unreachable with a
+    // remote. The rail must win anyway because DeviceClass says television.
+    //
+    // The height is 600 rather than 480: TvSafeArea's overscan margin removes
+    // 27 dp off the top and bottom (54 dp total), and at 480 that leaves
+    // AppRail's column only 426 dp to lay out in, which overflows it by
+    // 44 dp (verified directly — dropping to 480 here reproduces that
+    // overflow). 600 leaves enough headroom after the overscan inset for the
+    // rail to fit.
     await pumpTv(tester, size: const Size(690, 600));
 
     // The rail exposes each destination by tooltip; the tab bar uses labels.
