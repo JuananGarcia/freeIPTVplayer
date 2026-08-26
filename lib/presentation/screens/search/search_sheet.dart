@@ -15,6 +15,7 @@ import '../../../domain/entities/movie_entity.dart';
 import '../../../domain/entities/playable_media.dart';
 import '../../../domain/entities/series_entity.dart';
 import '../../../domain/repositories/channel_repository.dart';
+import '../../providers/platform_providers.dart';
 import '../../providers/playlist_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../home/home_view_model.dart';
@@ -80,8 +81,14 @@ final _searchSeriesProvider = StreamProvider.autoDispose<List<SeriesEntity>>((
 /// Shown via `showDialog` (see [showSearchSheet]), which — like any
 /// `ModalRoute` — installs its own `FocusScope`, so no explicit one is
 /// needed here to keep the D-pad from escaping to the shell behind it. The
-/// query `TextField` below is already focusable and already carries
-/// `autofocus: true`.
+/// query `TextField` autofocuses on desktop, where typing immediately is
+/// clearly right. On a television it does not: a remote user has no keyboard
+/// and must bring up an on-screen one, and — unlike `DefaultTextEditingShortcuts`
+/// on desktop, which sits below `WidgetsApp`'s `Shortcuts` and so wins the
+/// leaf-to-root key walk — the field would otherwise trap every D-pad arrow
+/// as caret movement with no way back out except BACK. The close button
+/// autofocuses instead, matching `AddPlaylistDialog`'s "first control gets a
+/// deterministic landing spot" precedent.
 class SearchSheet extends ConsumerStatefulWidget {
   const SearchSheet({super.key});
 
@@ -91,12 +98,19 @@ class SearchSheet extends ConsumerStatefulWidget {
 
 class _SearchSheetState extends ConsumerState<SearchSheet> {
   final _controller = TextEditingController();
+  final _closeFocusNode = FocusNode();
+  // Target for `onSubmitted`: the D-pad's only way out of the text field
+  // otherwise, since arrows are consumed as caret movement (see class doc).
+  // Attached to whichever result row renders first.
+  final _firstResultFocusNode = FocusNode();
   Timer? _debounce;
 
   @override
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _closeFocusNode.dispose();
+    _firstResultFocusNode.dispose();
     super.dispose();
   }
 
@@ -108,15 +122,36 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
     });
   }
 
+  /// Moves the D-pad on from the text field: to the first result if the
+  /// currently-shown list has one, otherwise to the close button — the only
+  /// other reachable control while results are empty.
+  void _onSubmitted(String value, {required bool hasResults}) {
+    _debounce?.cancel();
+    ref.read(searchQueryProvider.notifier).state = value;
+    if (hasResults) {
+      _firstResultFocusNode.requestFocus();
+    } else {
+      _closeFocusNode.requestFocus();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = ref.watch(searchQueryProvider);
     final channels = ref.watch(_searchChannelsProvider).valueOrNull ?? const [];
     final movies = ref.watch(_searchMoviesProvider).valueOrNull ?? const [];
     final series = ref.watch(_searchSeriesProvider).valueOrNull ?? const [];
+    final tvMode = ref.watch(deviceClassProvider).isTv;
 
     final total = channels.length + movies.length + series.length;
     final hasQuery = query.trim().length >= 2;
+
+    // Whichever group renders first gets the row `onSubmitted` above sends
+    // focus to.
+    final firstGroupIsChannels = channels.isNotEmpty;
+    final firstGroupIsMovies = !firstGroupIsChannels && movies.isNotEmpty;
+    final firstGroupIsSeries =
+        !firstGroupIsChannels && !firstGroupIsMovies && series.isNotEmpty;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -143,8 +178,12 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
-                        autofocus: true,
+                        // See the class doc: clearly right on desktop, wrong
+                        // on a television with no physical keyboard.
+                        autofocus: !tvMode,
                         onChanged: _onChanged,
+                        onSubmitted: (value) =>
+                            _onSubmitted(value, hasResults: total > 0),
                         style: AppType.body(size: 17, height: 1.3),
                         decoration: InputDecoration(
                           border: InputBorder.none,
@@ -165,6 +204,8 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                         color: AppColors.cyan.withValues(alpha: 0.8),
                       ),
                     IconButton(
+                      focusNode: _closeFocusNode,
+                      autofocus: tvMode,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded),
                       color: Colors.white.withValues(alpha: 0.5),
@@ -184,8 +225,11 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                         children: [
                           if (channels.isNotEmpty) ...[
                             const _GroupLabel('Canales'),
-                            for (final channel in channels)
+                            for (final (index, channel) in channels.indexed)
                               _ResultRow(
+                                focusNode: firstGroupIsChannels && index == 0
+                                    ? _firstResultFocusNode
+                                    : null,
                                 title: channel.name,
                                 subtitle:
                                     channel.rawGroupTitle ??
@@ -200,8 +244,11 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                           ],
                           if (movies.isNotEmpty) ...[
                             const _GroupLabel('Películas'),
-                            for (final movie in movies)
+                            for (final (index, movie) in movies.indexed)
                               _ResultRow(
+                                focusNode: firstGroupIsMovies && index == 0
+                                    ? _firstResultFocusNode
+                                    : null,
                                 title: movie.title,
                                 subtitle: movie.metaLine,
                                 artworkUrl: movie.posterUrl,
@@ -213,8 +260,11 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
                           ],
                           if (series.isNotEmpty) ...[
                             const _GroupLabel('Series'),
-                            for (final item in series)
+                            for (final (index, item) in series.indexed)
                               _ResultRow(
+                                focusNode: firstGroupIsSeries && index == 0
+                                    ? _firstResultFocusNode
+                                    : null,
                                 title: item.title,
                                 subtitle: item.metaLine,
                                 artworkUrl: item.posterUrl,
@@ -254,6 +304,7 @@ class _ResultRow extends StatefulWidget {
     required this.artworkUrl,
     required this.onTap,
     this.trailing,
+    this.focusNode,
   });
 
   final String title;
@@ -261,6 +312,10 @@ class _ResultRow extends StatefulWidget {
   final String? artworkUrl;
   final String? trailing;
   final VoidCallback onTap;
+
+  /// Set only on the first row of the results list, so the text field's
+  /// `onSubmitted` has somewhere deterministic to send focus.
+  final FocusNode? focusNode;
 
   @override
   State<_ResultRow> createState() => _ResultRowState();
@@ -290,6 +345,7 @@ class _ResultRowState extends State<_ResultRow> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
+            focusNode: widget.focusNode,
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(12),
             child: Padding(
