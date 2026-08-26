@@ -10,7 +10,7 @@ Una sola base de código para Windows, macOS, Android, iOS y iPadOS.
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-f59e0b.svg)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Android%20%C2%B7%20iOS-333)](#descarga-e-instalación)
-[![Tests](https://img.shields.io/badge/tests-124%20en%20verde-4c1)](#desarrollo)
+[![Tests](https://img.shields.io/badge/tests-suite%20en%20verde-4c1)](#desarrollo)
 
 </div>
 
@@ -473,7 +473,7 @@ como suscripción caducada o límite de conexiones simultáneas, no como
 
 ```bash
 flutter analyze                    # sin incidencias
-flutter test                       # 124 tests, sin red
+flutter test                       # 163 tests en verde, sin red (1 se salta: la importación real de abajo)
 
 # importación real contra una lista pública (requiere conexión)
 flutter test --dart-define=LIVE_TESTS=true test/live_import_test.dart
@@ -485,8 +485,14 @@ dart run build_runner build --delete-conflicting-outputs
 La cobertura son 32 tests de parser, 28 de repositorios contra SQLite en
 memoria, 24 de clasificadores, 14 de enrutado de casting y compatibilidad
 AirPlay, 8 de detección de deportes en directo, 5 de cabeceras HTTP por
-stream, 9 de widget sobre el shell y los ajustes reales y 4 de rendimiento. Los tests de repositorio sustituyen `databaseProvider` por
-una base en memoria y ejercitan la pila completa sin dobles de prueba.
+stream, 9 de widget sobre el shell y los ajustes reales, 4 de rendimiento,
+9 de detección de la clase de dispositivo (televisor, móvil o escritorio),
+7 de la primitiva `Focusable`, 11 de navegación por mando en el shell
+(D-pad, overscan, BACK) y 8 de mapeo de teclas del mando remoto, más 4 que
+comprueban que las reglas compartidas de clasificación (`shared/rules/`) no
+se han desviado de sus fixtures — 163 tests en total. Los tests de
+repositorio sustituyen `databaseProvider` por una base en memoria y
+ejercitan la pila completa sin dobles de prueba.
 
 ### Contribuir
 
