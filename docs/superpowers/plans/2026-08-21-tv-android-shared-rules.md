@@ -2763,12 +2763,18 @@ En `lib/presentation/shell/app_shell.dart`, envuelve el `Scaffold` que devuelve 
       // so the framework has nothing to pop and BACK would leave the app
       // outright. Every level of "back" is therefore handled here.
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
+      // `async` on purpose: `close()` has to be awaited. See below.
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
 
         // 1. The player is layered over everything: close it first.
         if (ref.read(playerVisibleProvider)) {
-          ref.read(playerControllerProvider.notifier).close();
+          // AWAIT, and in this order. `close()` suspends three times before
+          // it reaches `_player.stop()` — persisting progress, then leaving
+          // fullscreen — so firing it unawaited and hiding immediately makes
+          // the player UI vanish while audio keeps playing behind the shell.
+          // This mirrors `PlayerScreen._close()`, which already gets it right.
+          await ref.read(playerControllerProvider.notifier).close();
           ref.read(playerVisibleProvider.notifier).hide();
           return;
         }
