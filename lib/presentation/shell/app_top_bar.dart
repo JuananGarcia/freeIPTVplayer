@@ -34,12 +34,41 @@ class AppTopBar extends ConsumerWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 34),
+          // `spaceBetween` (rather than a `Spacer`) deliberately keeps this
+          // Row down to a single flexible participant: the left cluster
+          // below. A `Spacer` would be a second flex child competing for the
+          // same free-space pool, which would both throw off the even
+          // right-alignment of the counter and, when the clock/switcher
+          // cluster is squeezed to zero, still leave the Spacer claiming its
+          // share of space that the cluster actually needed.
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const LiveClock(),
-              const SizedBox(width: 20),
-              const PlaylistSwitcher(),
-              const Spacer(),
+              // The clock's weekday label and the playlist switcher's name
+              // are the two pieces of unbounded-length text in this bar — a
+              // long weekday (today's locale can render "MIÉRCOLES, 26 AGO")
+              // or a long playlist name can together want more width than a
+              // squeezed television has after the overscan margin. Flexible
+              // gives this cluster a real (bounded) width budget instead of
+              // the unbounded one non-flex Row children get, and FittedBox
+              // scales the cluster down to fit that budget instead of
+              // overflowing. At comfortable widths the cluster's natural
+              // size is already smaller than its budget, so FittedBox
+              // reports it unscaled and nothing changes from before.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LiveClock(),
+                      const SizedBox(width: 20),
+                      const PlaylistSwitcher(),
+                    ],
+                  ),
+                ),
+              ),
               _ChannelCounter(count: total),
             ],
           ),

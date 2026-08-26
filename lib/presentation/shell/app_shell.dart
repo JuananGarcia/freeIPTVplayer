@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/aura_background.dart';
+import '../../core/widgets/tv_safe_area.dart';
 import '../providers/platform_providers.dart';
 import '../providers/playlist_providers.dart';
 import '../providers/settings_providers.dart';
@@ -59,14 +60,18 @@ class AppShell extends ConsumerWidget {
         animate: !playerVisible,
         child: Stack(
           children: [
-            if (hasNoPlaylists)
-              const OnboardingScreen()
-            else if (usesRail)
-              _RailLayout(destination: destination)
-            else
-              _CompactLayout(destination: destination),
+            TvSafeArea(
+              enabled: deviceClass.isTv,
+              child: hasNoPlaylists
+                  ? const OnboardingScreen()
+                  : usesRail
+                  ? _RailLayout(destination: destination)
+                  : _CompactLayout(destination: destination),
+            ),
 
-            // The player covers everything, including the navigation.
+            // The player covers everything, navigation included, and
+            // deliberately ignores the overscan margin: video fills the
+            // panel.
             IgnorePointer(
               ignoring: !playerVisible,
               child: AnimatedOpacity(

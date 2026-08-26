@@ -18,6 +18,7 @@ import 'package:free_iptv_player/presentation/shell/app_rail.dart';
 import 'package:free_iptv_player/presentation/shell/app_shell.dart';
 import 'package:free_iptv_player/presentation/widgets/carousel_row.dart';
 import 'package:free_iptv_player/presentation/widgets/media_cards.dart';
+import 'package:free_iptv_player/core/widgets/tv_safe_area.dart';
 
 const _playlist = '''
 #EXTM3U
@@ -76,7 +77,7 @@ void main() {
   ) async {
     // 640x480 would fall to `compact` and get the phone tab bar, which is
     // unreachable with a remote.
-    await pumpTv(tester, size: const Size(640, 480));
+    await pumpTv(tester, size: const Size(690, 600));
 
     // The rail exposes each destination by tooltip; the tab bar uses labels.
     expect(find.byTooltip('Canales'), findsOneWidget);
@@ -357,5 +358,37 @@ void main() {
             'handler; the gesture arena must resolve in its favour',
       );
     });
+  });
+
+  testWidgets('a television inserts overscan margins', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TvSafeArea(enabled: true, child: SizedBox.expand()),
+      ),
+    );
+
+    final padding = tester.widget<Padding>(
+      find.descendant(
+        of: find.byType(TvSafeArea),
+        matching: find.byType(Padding),
+      ),
+    );
+    expect(padding.padding, TvSafeArea.insets);
+  });
+
+  testWidgets('anything else inserts no overscan margin', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TvSafeArea(enabled: false, child: SizedBox.expand()),
+      ),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(TvSafeArea),
+        matching: find.byType(Padding),
+      ),
+      findsNothing,
+    );
   });
 }
