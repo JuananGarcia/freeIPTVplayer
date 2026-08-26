@@ -62,12 +62,19 @@ class AppShell extends ConsumerWidget {
       // so the framework has nothing to pop and BACK would leave the app
       // outright. Every level of "back" is therefore handled here.
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
+      // `async` on purpose: close() must be awaited before hiding, or the
+      // player UI vanishes while playback is still winding down.
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
 
         // 1. The player is layered over everything: close it first.
         if (ref.read(playerVisibleProvider)) {
-          ref.read(playerControllerProvider.notifier).close();
+          // close() suspends three times before it reaches _player.stop() —
+          // persisting progress, then leaving fullscreen — so firing it
+          // unawaited and hiding immediately leaves audio playing behind the
+          // shell. Mirrors PlayerScreen._close(), which already gets this
+          // right.
+          await ref.read(playerControllerProvider.notifier).close();
           ref.read(playerVisibleProvider.notifier).hide();
           return;
         }
