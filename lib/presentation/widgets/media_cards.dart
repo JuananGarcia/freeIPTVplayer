@@ -264,11 +264,14 @@ class _LeadCardState extends State<LeadCard> {
       width: widget.width,
       // The card has two actions: the buttons stay the focus stops and this
       // wrapper only reflects that focus is somewhere inside it. It must be
-      // an observe-only `Focus`, not `FocusableActionDetector` — that
-      // primitive is ALWAYS a focus stop of its own (its `canRequestFocus`
-      // is not settable by the caller, and is unconditionally true in
-      // directional navigation mode, the one a TV runs in), which would make
-      // the D-pad stop here as well as on each button.
+      // an observe-only `Focus`, not `FocusableActionDetector` — an enabled
+      // one is ALWAYS a focus stop of its own, because its `canRequestFocus`
+      // is not settable by the caller and resolves to `widget.enabled`
+      // (actions.dart:1342-1345): nothing in this app sets
+      // `MediaQueryData.navigationMode`, and Flutter's default is
+      // `NavigationMode.traditional` with no platform auto-detection, so the
+      // `directional` branch that would force it true never applies. Either
+      // way the D-pad would stop here as well as on each button.
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,

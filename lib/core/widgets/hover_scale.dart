@@ -38,7 +38,11 @@ class _HoverScaleState extends State<HoverScale> {
       // stop — a Focusable card, a button — so being a stop as well would
       // make a D-pad need two presses to move past one element.
       // FocusableActionDetector cannot do this: its canRequestFocus is not
-      // settable and is unconditionally true in directional navigation mode.
+      // settable by the caller. It resolves to `widget.enabled`
+      // (actions.dart:1342-1345) because this app never sets
+      // MediaQueryData.navigationMode and Flutter's default is
+      // NavigationMode.traditional, with no platform auto-detection — so an
+      // enabled one is always a stop of its own.
       canRequestFocus: false,
       skipTraversal: true,
       // Invoked with focusNode.hasFocus, which is true when focus is on this
@@ -97,7 +101,11 @@ class _HoverLiftState extends State<HoverLift> {
       // stop — a Focusable card, a button — so being a stop as well would
       // make a D-pad need two presses to move past one element.
       // FocusableActionDetector cannot do this: its canRequestFocus is not
-      // settable and is unconditionally true in directional navigation mode.
+      // settable by the caller. It resolves to `widget.enabled`
+      // (actions.dart:1342-1345) because this app never sets
+      // MediaQueryData.navigationMode and Flutter's default is
+      // NavigationMode.traditional, with no platform auto-detection — so an
+      // enabled one is always a stop of its own.
       canRequestFocus: false,
       skipTraversal: true,
       // Invoked with focusNode.hasFocus, which is true when focus is on this
@@ -170,7 +178,11 @@ class _SpatialCardState extends State<SpatialCard> {
       // stop — a Focusable card, a button — so being a stop as well would
       // make a D-pad need two presses to move past one element.
       // FocusableActionDetector cannot do this: its canRequestFocus is not
-      // settable and is unconditionally true in directional navigation mode.
+      // settable by the caller. It resolves to `widget.enabled`
+      // (actions.dart:1342-1345) because this app never sets
+      // MediaQueryData.navigationMode and Flutter's default is
+      // NavigationMode.traditional, with no platform auto-detection — so an
+      // enabled one is always a stop of its own.
       canRequestFocus: false,
       skipTraversal: true,
       // Invoked with focusNode.hasFocus, which is true when focus is on this
